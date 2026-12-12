@@ -42,6 +42,15 @@ export LDAP_BASE_DN=dc=mydomain,dc=com
 waitress-serve --listen=*:8000 photo_burst_detection:app
 ```
 
+### Run locally without LDAP
+
+`PHOTO_BURST_DETECTION_AUTH=dev` disables authentication: every visitor is signed in as `dev@localhost`.
+Never use it on a server reachable by others: anyone could view and delete photos.
+
+```shell
+PHOTO_BURST_DETECTION_AUTH=dev PHOTO_BURST_DETECTION_PATH=<start path> python photo_burst_detection_runner.py
+```
+
 ## tests
 
 ```shell
@@ -55,6 +64,7 @@ pytest
 |------------------------------|-----------------------------------------|
 | PHOTO_BURST_DETECTION_CONFIG | config file (optional)                  |
 | PHOTO_BURST_DETECTION_PATH   | start path                              |
+| PHOTO_BURST_DETECTION_AUTH   | `ldap` (default) or `dev` (no login, local development only) |
 | SECRET_KEY                   | required, random value                  |
 | LDAP_HOST                    |                                         |
 | LDAP_PORT                    | (default value = '389')                 |

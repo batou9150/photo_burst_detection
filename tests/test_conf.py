@@ -42,3 +42,38 @@ def test_config_file(tmp_path):
 
 def test_ldap_port_from_environment():
     assert import_conf(SECRET_KEY='k', LDAP_PORT='636').returncode == 0
+
+
+def test_auth_defaults_to_ldap():
+    result = import_conf(SECRET_KEY='k')
+    assert result.returncode == 0
+    assert 'PHOTO_BURST_DETECTION_AUTH=ldap' in result.stdout
+
+
+def test_auth_dev_warns():
+    result = import_conf(SECRET_KEY='k', PHOTO_BURST_DETECTION_AUTH='DEV')
+    assert result.returncode == 0
+    assert 'PHOTO_BURST_DETECTION_AUTH=dev' in result.stdout
+    assert 'authentication is disabled' in result.stdout
+
+
+def test_unknown_auth_is_rejected():
+    result = import_conf(SECRET_KEY='k', PHOTO_BURST_DETECTION_AUTH='none')
+    assert result.returncode != 0
+    assert "PHOTO_BURST_DETECTION_AUTH must be 'ldap' or 'dev'" in result.stderr
+
+
+def test_dev_auth_serves_pages_without_login(tmp_path):
+    # the auth mode is read at import time, so the app is imported in a fresh interpreter
+    code = ("from photo_burst_detection import app\n"
+            "client = app.test_client()\n"
+            "response = client.get('/')\n"
+            "assert response.status_code == 200, response.status_code\n"
+            "assert 'dev@localhost' in response.get_data(as_text=True)\n"
+            "assert client.get('/login').status_code == 302\n")
+    # no LDAP settings at all: dev mode must not need them
+    environ = {k: v for k, v in os.environ.items()
+               if k != 'PHOTO_BURST_DETECTION_CONFIG' and not k.startswith('LDAP_')}
+    environ.update(SECRET_KEY='k', PHOTO_BURST_DETECTION_AUTH='dev', PHOTO_BURST_DETECTION_PATH=str(tmp_path))
+    result = subprocess.run([sys.executable, '-c', code], env=environ, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
