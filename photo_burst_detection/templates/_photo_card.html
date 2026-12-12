@@ -1,0 +1,21 @@
+{# a photo of the burst and folder pages: click to open the viewer; keep is only offered in bursts #}
+{% macro photo_card(file, keep=True) %}
+<figure class="card photo-card m-0" data-name="{{ file.name }}" data-link="{{ file.link }}"
+        data-time="{{ file.time_ms or '' }}">
+    <button type="button" class="photo-open p-0 border-0 bg-transparent" title="Open {{ file.name }}">
+        <img src="{{ file.link }}" alt="{{ file.name }}" loading="lazy" decoding="async" class="card-img-top">
+    </button>
+    <figcaption class="card-body p-1 d-flex align-items-center gap-1">
+        <div class="me-auto text-truncate">
+            <div class="small fw-semibold font-monospace">{{ file.time_ms or 'no date' }}</div>
+            <div class="small text-muted text-truncate" title="{{ file.name }}">{{ file.name }}</div>
+        </div>
+        {% if keep %}
+        <button type="button" class="btn btn-sm btn-outline-success keep" aria-pressed="false"
+                title="Keep (K)" aria-label="Keep {{ file.name }}"><i class="bi bi-check-lg"></i></button>
+        {% endif %}
+        <button type="button" class="btn btn-sm btn-outline-danger trash" title="Move to trash"
+                aria-label="Move {{ file.name }} to trash"><i class="bi bi-trash3"></i></button>
+    </figcaption>
+</figure>
+{% endmacro %}

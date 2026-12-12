@@ -177,13 +177,27 @@ class Scanner:
 
     def get_folder(self, path):
         self.logger.info(f'Scanner:get_folder from {path}')
-        files = sorted([[f, extract_date(f)] for f in self.list_photos(path)], key=lambda x: str(x[1]))
+        # in the order the photos were taken, photos without a date last
+        files = sorted([[f, extract_date(f)] for f in self.list_photos(path)],
+                       key=lambda x: (x[1] is None, x[1] or datetime.min, x[0]))
         return [{
             'name': os.path.basename(f),
             'link': '/photo' + self.get_link(f),
+            'date': date,
             'datetime_fmt': extract_date(f, '%d/%m/%Y %H:%M:%S'),
             'datetime': extract_date(f, '%d/%m/%Y %H:%M:%S.%f'),
-        } for [f, _] in files]
+            'time_ms': date.strftime('%H:%M:%S.%f')[:-3] if date else None,
+        } for [f, date] in files]
+
+    def get_folder_days(self, path):
+        """the photos of a folder grouped by the day they were taken: [{'day': date or None, 'files': [...]}]"""
+        days = []
+        for file in self.get_folder(path):
+            day = file['date'].date() if file['date'] else None
+            if not days or days[-1]['day'] != day:
+                days.append({'day': day, 'files': []})
+            days[-1]['files'].append(file)
+        return days
 
 
 def extract_date(s, dst_fmt=None):

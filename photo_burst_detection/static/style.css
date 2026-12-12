@@ -103,7 +103,7 @@
 }
 
 /* burst page */
-#burst-page {
+.photo-page {
   --card-width: 16rem;
 }
 
@@ -170,7 +170,7 @@
 }
 
 @media (max-width: 575.98px) {
-  #burst-page {
+  .photo-page {
     --card-width: calc(50vw - 1.5rem) !important;
   }
 

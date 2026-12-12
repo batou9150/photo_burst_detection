@@ -6,94 +6,77 @@
 {% endblock %}
 
 {% block content %}
-<div class="px-3">
-    <div class="row">
-        <div class="col">
-            <nav aria-label="breadcrumb">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="/">Home</a></li>
-                    <li class="breadcrumb-item dropdown active" aria-current="page">
-                        <button class="btn btn-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                                aria-expanded="false">
-                            {{ current }}
-                        </button>
-                        <ul class="dropdown-menu">
-                            {% for dir in directories %}
-                            <li class="position-relative">
-                                <a href="/folder{{ dir.link }}"
-                                   class="dropdown-item {{ 'active' if '/' + current == dir.link }}">
-                                    {{ dir.link }}
-                                    <span class="badge {{ 'text-bg-secondary' if dir.bursts < 5 else 'text-bg-primary' }}">
-                                        {{ dir.bursts }} / {{ dir.size }}
-                                    </span>
-                                </a>
-                            </li>
-                            {% endfor %}
-                        </ul>
-                    </li>
-                </ol>
-            </nav>
-        </div>
-        <div class="col-1 d-flex">
-            <input type="range" class="form-range" min="10" max="70" value="10" step="10" oninput="zoom(this.value)" onchange="zoom(this.value)">
-        </div>
-        <div class="col-3 d-flex justify-content-end">
-            <a href="/burst/{{ current }}" class="btn btn-outline-secondary btn-sm mb-3">See bursts</a>
-        </div>
-    </div>
-    <div class="row">
-        <div class="col">
-            <div class="d-flex flex-wrap justify-content-center px-0">
-                {% for file in folder %}
-                <div class="card m-1 card-photo">
-                    <img src="{{ file.link }}" loading="lazy" class="card-img-top"
-                         data-bs-toggle="tooltip" data-bs-placement="top"
-                         data-bs-title="{{ file.link }}">
-                    <div class="card-body text-center p-1">
-                        <a class="btn btn-primary" data-link="{{ file.link }}" onclick="delete_photo(this, this.dataset.link)">
-                            <i class="bi bi-trash3"></i>
-                        </a>
-                    </div>
-                    <div class="card-footer text-center text-muted p-1">
-                        {{ file.datetime_fmt or file.name }}
-                    </div>
-                </div>
+{% from '_photo_card.html' import photo_card %}
+{% set link = '/' + current %}
+{% set dir = directories | selectattr('link', 'equalto', link) | first %}
+<div class="px-3 photo-page viewer-scope" id="folder-page" data-keep="false"
+     data-trash-url="{{ url_for('trash_photos', path=current) }}"
+     data-restore-url="{{ url_for('restore_photos', path=current) }}">
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <div class="dropdown">
+            <button class="btn btn-outline-dark btn-sm dropdown-toggle text-truncate folder-picker" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false" title="Change folder">
+                <i class="bi bi-folder2-open"></i> {{ current }}
+            </button>
+            <ul class="dropdown-menu folder-menu">
+                {% for d in directories %}
+                <li>
+                    <a href="/folder{{ d.link }}"
+                       class="dropdown-item d-flex justify-content-between gap-3 {{ 'active' if d.link == link }}">
+                        <span>{{ d.link.lstrip('/') }}</span>
+                        <span class="badge text-bg-light text-muted" title="{{ d.size }} files">{{ d.size }}</span>
+                    </a>
+                </li>
                 {% endfor %}
-            </div>
+            </ul>
+        </div>
+        <a href="/burst/{{ current }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-collection"></i> Bursts
+            {% if dir %}<span class="badge {{ 'text-bg-primary' if dir.bursts >= 5 else 'text-bg-secondary' }}">{{ dir.bursts }}</span>{% endif %}
+        </a>
+        <a href="{{ url_for('rename_preview', path=current) }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-input-cursor-text"></i> Rename
+        </a>
+        <a href="{{ url_for('trash', path=current) }}" class="btn btn-outline-secondary btn-sm" id="trash-link">
+            <i class="bi bi-trash3"></i> Trash <span class="badge text-bg-secondary" id="trash-count">{{ trash | length }}</span>
+        </a>
+        <div class="ms-auto d-flex align-items-center gap-2">
+            <label for="card-size" class="small text-muted mb-0"><i class="bi bi-zoom-in"></i> Size</label>
+            <input type="range" class="form-range card-size" id="card-size" min="8" max="40" step="1" value="16">
         </div>
     </div>
+
+    <p class="text-muted small mb-3">
+        <span id="photo-count">{{ photos }}</span> photos, in the order they were taken.
+        Click a photo to see it full screen. Deleted photos go to the trash of the folder.
+    </p>
+
+    {% for day in days %}
+    <section class="mb-4" aria-labelledby="day-{{ loop.index }}-title">
+        <div class="d-flex flex-wrap align-items-baseline gap-2 border-bottom pb-1 mb-2">
+            <h2 class="h6 mb-0" id="day-{{ loop.index }}-title">
+                {{ day.day.strftime('%A %d/%m/%Y') if day.day else 'No date in the name' }}
+            </h2>
+            <span class="text-muted small"><span class="group-count">{{ day.files | length }}</span> photo{{ 's' if day.files | length != 1 }}</span>
+            {% if not day.day %}
+            <a href="{{ url_for('rename_preview', path=current) }}" class="small">Rename them</a>
+            {% endif %}
+        </div>
+        <div class="d-flex flex-wrap gap-2 photos">
+            {% for file in day.files %}
+            {{ photo_card(file, keep=False) }}
+            {% endfor %}
+        </div>
+    </section>
+    {% else %}
+    <p class="text-center text-muted py-5"><i class="bi bi-images fs-1 d-block"></i>No photo in this folder.</p>
+    {% endfor %}
 </div>
+
+{% include '_photo_modals.html' %}
 {% endblock %}
 
 {% block javascript %}
-<script>
-function delete_photo(element, link) {
-  const card = element.parentElement.parentElement;
-  element.classList.add("disabled");
-  element.classList.add("btn-secondary");
-  element.classList.remove("btn-primary");
-  card.classList.add("fade-out-half");
-  console.info('DELETE ' + link);
-  const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-  fetch(link, {method: 'DELETE', headers: {'X-CSRFToken': csrfToken}}).then(response => {
-    if (!response.ok) throw new Error(response.status + ' ' + response.statusText);
-  }).catch(error => {
-    console.error('DELETE ' + link + ' failed: ' + error);
-    element.classList.remove("disabled", "btn-secondary");
-    element.classList.add("btn-danger");
-    card.classList.remove("fade-out-half");
-  });
-}
-
-function zoom(value) {
-    const cardPhotoList = document.querySelectorAll('.card-photo')
-    const c = [...cardPhotoList].map(card => card.style.width=value+'rem')
-}
-
-const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
-const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
-
-
-</script>
+<script src="{{ url_for('static', filename='photos.js') }}"></script>
 {% endblock %}
-

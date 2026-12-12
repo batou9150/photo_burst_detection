@@ -81,11 +81,18 @@ def folder(path):
     # Redirect users who are not logged in.
     if not current_user or current_user.is_anonymous:
         return redirect(url_for('login'))
-    app.logger.info(f'get burst in {path}')
+    app.logger.info(f'get folder {path}')
+    try:
+        days = scanner.get_folder_days(path)
+        trash = scanner.list_trash(path)
+    except ValueError:
+        abort(404)
     return render_template('folder.html',
-                           current=path,
+                           current=path.strip('/'),
                            directories=scanner.get_directories(),
-                           folder=scanner.get_folder(path),
+                           days=days,
+                           photos=sum(len(d['files']) for d in days),
+                           trash=trash,
                            )
 
 

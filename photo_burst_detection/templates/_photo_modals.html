@@ -1,0 +1,56 @@
+<!-- confirmation of "delete the others" -->
+<div class="modal fade" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="confirm-title">Move to trash?</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cancel"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-1">Keep <span id="confirm-keep"></span>, move these photos to the trash of the folder:</p>
+                <ul class="small font-monospace mb-0" id="confirm-list"></ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirm-ok"><i class="bi bi-trash3"></i> Move to trash</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- full-screen viewer -->
+<div class="modal fade" id="viewer" tabindex="-1" aria-labelledby="viewer-title" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen">
+        <div class="modal-content bg-dark text-light">
+            <div class="modal-header border-secondary py-2">
+                <h2 class="modal-title h6 me-auto text-truncate" id="viewer-title"></h2>
+                <span class="badge text-bg-success me-2 d-none" id="viewer-kept"><i class="bi bi-check-lg"></i> Keep</span>
+                <span class="small text-secondary me-3 d-none d-md-inline" id="viewer-help">← → browse · K keep · Delete trash · Esc close</span>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0 d-flex align-items-center justify-content-center position-relative">
+                <button type="button" class="btn btn-dark viewer-nav start-0" id="viewer-prev" aria-label="Previous photo">
+                    <i class="bi bi-chevron-left fs-2"></i>
+                </button>
+                <img id="viewer-img" alt="" class="viewer-img">
+                <button type="button" class="btn btn-dark viewer-nav end-0" id="viewer-next" aria-label="Next photo">
+                    <i class="bi bi-chevron-right fs-2"></i>
+                </button>
+            </div>
+            <div class="modal-footer border-secondary py-2 justify-content-center">
+                <button type="button" class="btn btn-outline-success" id="viewer-keep"><i class="bi bi-check-lg"></i> Keep (K)</button>
+                <button type="button" class="btn btn-outline-danger" id="viewer-trash"><i class="bi bi-trash3"></i> Move to trash (Delete)</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div class="toast align-items-center" id="toast" role="status" aria-live="polite" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toast-text"></div>
+            <button type="button" class="btn btn-link btn-sm me-1" id="toast-undo">Undo</button>
+            <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>

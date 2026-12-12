@@ -38,7 +38,9 @@ def test_get_photo(logged_client):
 
 def test_delete_button_escapes_link(logged_client):
     page = logged_client.get('/folder/a').get_data(as_text=True)
-    assert 'data-link="/photo/a/IMG_20230101_140000_it&#39;s.jpg" onclick="delete_photo(this, this.dataset.link)"' in page
+    # names are escaped in attributes and only read from data attributes by the script, never run inline
+    assert 'data-name="IMG_20230101_140000_it&#39;s.jpg" data-link="/photo/a/IMG_20230101_140000_it&#39;s.jpg"' in page
+    assert 'onclick' not in page
 
 
 def test_delete_photo(logged_client, csrf_token, library):
@@ -141,3 +143,26 @@ def test_overview_bursts_in_blue_from_5(logged_client, library):
     page = logged_client.get('/').get_data(as_text=True)
     assert 'class="badge text-decoration-none text-bg-primary">11</a>' in page  # /a: 1 + 10 bursts
     assert 'class="badge text-decoration-none text-bg-secondary">1</a>' in page  # /b: 1 burst
+
+
+def test_folder_page(logged_client, library):
+    (library / 'root' / 'a' / 'IMG_20230102_080000.jpg').touch()
+    (library / 'root' / 'a' / 'holidays.jpg').touch()
+    page = logged_client.get('/folder/a').get_data(as_text=True)
+    # grouped by day, in the order the photos were taken, photos without a date last
+    assert page.index('Sunday 01/01/2023') < page.index('Monday 02/01/2023') < page.index('No date in the name')
+    assert page.index('IMG_20230101_120000.jpg') < page.index('IMG_20230102_080000.jpg') < page.index('holidays.jpg')
+    assert '<span id="photo-count">7</span> photos' in page
+    assert '12:00:01.000' in page
+    assert 'data-trash-url="/trash/a"' in page
+    assert 'data-keep="false"' in page
+    # no keep button on the folder page
+    assert 'aria-label="Keep' not in page
+    assert 'aria-label="Move holidays.jpg to trash"' in page
+
+
+@pytest.mark.parametrize('path', ['..%2Fother%2Fx', 'a/..%2F..%2Fother%2Fx', '%2E%2E/other/x'])
+def test_folder_page_outside_of_root(logged_client, library, path):
+    response = logged_client.get(f'/folder/{path}')
+    assert response.status_code == 404
+    assert 'IMG_20230103_100000.jpg' not in response.get_data(as_text=True)
