@@ -6,30 +6,115 @@
 {% endblock %}
 
 {% block content %}
+{% set total_bursts = directories | sum(attribute='bursts') %}
+{% set total_undated = directories | sum(attribute='undated') %}
 <div class="container">
 
-    <div class="card">
-        <div class="card-header">
-            {{ path }} <a href="/change-root"><i class="bi bi-folder-symlink"></i></a>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <i class="bi bi-folder2-open fs-5 text-muted"></i>
+        <span class="fw-semibold text-break">{{ path }}</span>
+        <a href="/change-root" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-folder-symlink"></i> Change
+        </a>
+    </div>
+    <p class="text-muted small mb-3" id="summary">
+        {{ directories | length }} folders · {{ directories | sum(attribute='size') }} files ·
+        <span class="{{ 'text-primary fw-semibold' if total_bursts }}">{{ total_bursts }} bursts</span>
+        (window {{ seconds }} s) ·
+        <span class="{{ 'text-danger fw-semibold' if total_undated }}">{{ total_undated }} undated</span>
+    </p>
+
+    <div class="row g-2 align-items-center mb-2">
+        <div class="col-sm-6 col-md-4">
+            <input type="search" class="form-control form-control-sm" id="filter" placeholder="Filter folders"
+                   aria-label="Filter folders" autocomplete="off">
         </div>
-        <ul class="list-group list-group-flush">
-            <li class="list-group-item">{{ directories|length }} directories</li>
-            <li class="list-group-item">{{ directories | sum(attribute='size') }} files</li>
-        </ul>
+        <div class="col text-muted small" id="filter-count"></div>
     </div>
 
-    <ul>
+    <table class="table table-sm table-hover align-middle folders" id="folders">
+        <thead>
+        <tr>
+            <th scope="col" data-sort="text" aria-sort="ascending">Folder</th>
+            <th scope="col" data-sort="number" class="text-end">Files</th>
+            <th scope="col" data-sort="number" class="text-end" title="Groups of photos taken within {{ seconds }} s">
+                Bursts
+            </th>
+            <th scope="col" data-sort="number" class="text-end" title="Files without a date in their name">Undated</th>
+            <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+        </tr>
+        </thead>
+        <tbody>
         {% for dir in directories %}
-        <li>
-            <a href="/burst{{ dir.link }}?seconds={{ request.args.get('seconds', '2') }}" class="dropdown-item">
-                {{ dir.link }}
-                <span class="badge {{ 'text-bg-secondary' if dir.bursts < 5 else 'text-bg-primary' }}">
-                    {{ dir.bursts }} / {{ dir.size }}
-                </span>
-            </a>
-        </li>
+        {% set name = dir.link.lstrip('/') %}
+        <tr data-name="{{ name | lower }}">
+            <td data-label="Folder" data-value="{{ name | lower }}">
+                <a href="/burst{{ dir.link }}?seconds={{ seconds }}" class="link-dark text-decoration-none">{{ name }}</a>
+            </td>
+            <td data-label="Files" data-value="{{ dir.size }}" class="text-end">{{ dir.size }}</td>
+            <td data-label="Bursts" data-value="{{ dir.bursts }}" class="text-end">
+                <span class="badge {{ 'text-bg-primary' if dir.bursts else 'text-bg-light text-muted' }}">{{ dir.bursts }}</span>
+            </td>
+            <td data-label="Undated" data-value="{{ dir.undated }}" class="text-end">
+                <span class="badge {{ 'text-bg-danger' if dir.undated else 'text-bg-light text-muted' }}">{{ dir.undated }}</span>
+            </td>
+            <td class="text-end text-nowrap actions">
+                <div class="btn-group btn-group-sm" role="group" aria-label="{{ name }}">
+                    <a href="/burst{{ dir.link }}?seconds={{ seconds }}" class="btn btn-outline-primary"
+                       title="Bursts"><i class="bi bi-collection"></i><span class="d-none d-lg-inline"> Bursts</span></a>
+                    <a href="/folder{{ dir.link }}" class="btn btn-outline-secondary"
+                       title="Photos"><i class="bi bi-images"></i><span class="d-none d-lg-inline"> Photos</span></a>
+                    <a href="/rename{{ dir.link }}" class="btn {{ 'btn-outline-danger' if dir.undated else 'btn-outline-secondary' }}"
+                       title="Rename"><i class="bi bi-input-cursor-text"></i><span class="d-none d-lg-inline"> Rename</span></a>
+                </div>
+            </td>
+        </tr>
         {% endfor %}
-    </ul>
+        </tbody>
+    </table>
+    <p class="text-muted text-center d-none" id="no-match">No folder matches.</p>
 </div>
 {% endblock %}
 
+{% block javascript %}
+<script>
+const table = document.getElementById('folders');
+const tbody = table.tBodies[0];
+const rows = [...tbody.rows];
+const filter = document.getElementById('filter');
+const filterCount = document.getElementById('filter-count');
+const noMatch = document.getElementById('no-match');
+
+filter.addEventListener('input', () => {
+  const query = filter.value.trim().toLowerCase();
+  let shown = 0;
+  rows.forEach(row => {
+    const match = row.dataset.name.includes(query);
+    row.classList.toggle('d-none', !match);
+    shown += match;
+  });
+  filterCount.textContent = query ? shown + ' / ' + rows.length + ' folders' : '';
+  noMatch.classList.toggle('d-none', shown > 0);
+});
+
+table.querySelectorAll('th[data-sort]').forEach((th, column) => {
+  th.setAttribute('role', 'button');
+  th.tabIndex = 0;
+  const sort = () => {
+    // numbers start descending (most bursts first), text ascending
+    const current = th.getAttribute('aria-sort');
+    const ascending = current ? current === 'descending' : th.dataset.sort === 'text';
+    table.querySelectorAll('th[data-sort]').forEach(other => other.removeAttribute('aria-sort'));
+    th.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
+    const value = row => row.cells[column].dataset.value;
+    const compare = th.dataset.sort === 'number'
+      ? (a, b) => value(a) - value(b)
+      : (a, b) => value(a).localeCompare(value(b));
+    rows.sort((a, b) => (ascending ? 1 : -1) * compare(a, b) || a.dataset.name.localeCompare(b.dataset.name));
+    rows.forEach(row => tbody.appendChild(row));
+  };
+  th.addEventListener('click', sort);
+  th.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); sort(); } });
+});
+</script>
+{% endblock %}

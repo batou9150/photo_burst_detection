@@ -34,9 +34,18 @@ def index():
     if not current_user or current_user.is_anonymous:
         return redirect(url_for('login'))
 
+    seconds = request.args.get('seconds', '2')
+    if not seconds.isdigit():
+        abort(400)
+    directories = scanner.get_directories()
+    if seconds != '2':
+        # the bursts counted by the scan use the default window of 2 seconds
+        directories = [{**d, 'bursts': len(scanner.get_bursts(d['link'], seconds=int(seconds)))}
+                       for d in directories]
     return render_template('index.html',
-                           directories=scanner.get_directories(),
+                           directories=directories,
                            path=scanner.path,
+                           seconds=seconds,
                            )
 
 

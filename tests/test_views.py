@@ -91,3 +91,40 @@ def test_refresh_is_post_only(logged_client):
 
 def test_refresh_requires_csrf_token(logged_client):
     assert logged_client.post('/refresh').status_code == 400
+
+
+def test_overview_table(logged_client):
+    page = logged_client.get('/').get_data(as_text=True)
+    # one row per folder, without the leading slash, with its actions
+    assert '<tr data-name="a">' in page
+    assert 'href="/burst/a?seconds=2"' in page
+    assert 'href="/folder/a"' in page
+    assert 'href="/rename/a"' in page
+    assert 'data-label="Undated" data-value="1"' in page  # notes.txt in /b has no date
+    assert 'window 2 s' in page
+
+
+def test_overview_burst_window(logged_client):
+    page = logged_client.get('/?seconds=5').get_data(as_text=True)
+    assert 'href="/burst/a?seconds=5"' in page
+    assert 'window 5 s' in page
+    # /a has 1 burst within 2 seconds, 1 bigger one within 5 seconds
+    assert 'data-label="Bursts" data-value="1"' in page
+
+
+@pytest.mark.parametrize('seconds', ['abc', '-1', '1.5'])
+def test_overview_rejects_invalid_burst_window(logged_client, seconds):
+    assert logged_client.get('/', query_string={'seconds': seconds}).status_code == 400
+
+
+def test_top_bar(logged_client):
+    page = logged_client.get('/naming').get_data(as_text=True)
+    assert 'id="main-nav"' in page
+    assert 'aria-current=page' in page and 'href="/naming">Naming</a>' in page
+    # the burst window is only offered where it is used
+    assert 'Burst window' not in page
+    assert 'Burst window' in logged_client.get('/burst/a').get_data(as_text=True)
+
+
+def test_top_bar_hidden_when_anonymous(client):
+    assert 'id="main-nav"' not in client.get('/login').get_data(as_text=True)

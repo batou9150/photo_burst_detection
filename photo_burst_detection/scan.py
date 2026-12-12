@@ -49,6 +49,7 @@ class Scanner:
                                          'link': self.get_link(root),
                                          'size': len(files),
                                          'bursts': len(self.get_bursts(self.get_link(root))),
+                                         'undated': sum(1 for f in files if extract_date(f) is None),
                                          })
         self.directories = sorted(self.directories, key=lambda d: d['link'])
 

@@ -33,3 +33,71 @@
 .card-photo{
   width: 10rem;
 }
+/* overview: sortable folder table */
+.folders th[data-sort] {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.folders th[data-sort]::after {
+  content: " \2195";
+  color: var(--bs-secondary-color, #6c757d);
+  opacity: 0.4;
+}
+
+.folders th[aria-sort="ascending"]::after {
+  content: " \2191";
+  opacity: 1;
+}
+
+.folders th[aria-sort="descending"]::after {
+  content: " \2193";
+  opacity: 1;
+}
+
+.folders .badge {
+  min-width: 2.5em;
+}
+
+/* small screens: one card per folder */
+@media (max-width: 575.98px) {
+  .folders thead {
+    display: none;
+  }
+
+  .folders tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+  }
+
+  .folders tr.d-none {
+    display: none;
+  }
+
+  .folders td {
+    border: 0;
+    padding: 0;
+  }
+
+  .folders td[data-label="Folder"] {
+    flex: 1 0 100%;
+    font-weight: 600;
+  }
+
+  .folders td[data-label="Files"]::before,
+  .folders td[data-label="Bursts"]::before,
+  .folders td[data-label="Undated"]::before {
+    content: attr(data-label) " ";
+    color: var(--bs-secondary-color, #6c757d);
+    font-size: 0.875em;
+  }
+
+  .folders td.actions {
+    margin-left: auto;
+  }
+}
