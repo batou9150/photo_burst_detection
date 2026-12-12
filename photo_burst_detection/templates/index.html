@@ -53,10 +53,12 @@
             </td>
             <td data-label="Files" data-value="{{ dir.size }}" class="text-end">{{ dir.size }}</td>
             <td data-label="Bursts" data-value="{{ dir.bursts }}" class="text-end">
-                <span class="badge {{ 'text-bg-primary' if dir.bursts else 'text-bg-light text-muted' }}">{{ dir.bursts }}</span>
+                <a href="/burst{{ dir.link }}?seconds={{ seconds }}" title="See the bursts of {{ name }}"
+                   class="badge text-decoration-none {{ 'text-bg-primary' if dir.bursts >= 5 else 'text-bg-secondary' }}">{{ dir.bursts }}</a>
             </td>
             <td data-label="Undated" data-value="{{ dir.undated }}" class="text-end">
-                <span class="badge {{ 'text-bg-danger' if dir.undated else 'text-bg-light text-muted' }}">{{ dir.undated }}</span>
+                <a href="/rename{{ dir.link }}" title="Rename the files of {{ name }}"
+                   class="badge text-decoration-none {{ 'text-bg-danger' if dir.undated else 'text-bg-light text-muted' }}">{{ dir.undated }}</a>
             </td>
             <td class="text-end text-nowrap actions">
                 <div class="btn-group btn-group-sm" role="group" aria-label="{{ name }}">
@@ -114,6 +116,8 @@ table.querySelectorAll('th[data-sort]').forEach((th, column) => {
     rows.forEach(row => tbody.appendChild(row));
   };
   th.addEventListener('click', sort);
+  // ?sort=bursts (the Bursts link of the top bar): folders with most bursts first
+  if (new URLSearchParams(location.search).get('sort') === th.innerText.trim().toLowerCase()) sort();
   th.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); sort(); } });
 });
 </script>

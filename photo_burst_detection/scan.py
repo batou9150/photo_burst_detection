@@ -7,6 +7,19 @@ from werkzeug.security import safe_join
 # photos shown in bursts and folders
 PHOTO_EXTENSIONS = {'.jpg', '.jpeg'}
 
+# hidden folder, in each photo folder, where deleted photos go
+TRASH_DIR = '.trash'
+
+
+def free_path(folder, name):
+    """path of name in folder, suffixed with _1, _2... when a file already has that name"""
+    stem, ext = os.path.splitext(name)
+    path, i = os.path.join(folder, name), 0
+    while os.path.exists(path):
+        i += 1
+        path = os.path.join(folder, f'{stem}_{i}{ext}')
+    return path
+
 
 class Scanner:
     directories = []
@@ -42,7 +55,7 @@ class Scanner:
 
     def load_directories(self):
         self.directories = []
-        for root, dirs, files in os.walk(self.path):
+        for root, dirs, files in self.walk():
             files = [f for f in files if not f.startswith('.')]
             if root != self.path and not root.lower().endswith('video') and len(files) > 0:
                 self.directories.append({'name': os.path.basename(root),
@@ -53,15 +66,49 @@ class Scanner:
                                          })
         self.directories = sorted(self.directories, key=lambda d: d['link'])
 
+    def walk(self):
+        """os.walk of the root, without hidden folders such as the trash"""
+        for root, dirs, files in os.walk(self.path):
+            dirs[:] = sorted(d for d in dirs if not d.startswith('.') and not d.startswith('@'))
+            yield root, dirs, files
+
     def refresh(self):
         self.load_directories()
 
     def delete_photo(self, path):
+        """move a photo to the hidden trash folder of its folder; returns its name in the trash"""
         fullpath = self.get_fullpath(path)
-        if os.path.isfile(fullpath):
-            os.remove(fullpath)
-        else:
+        if not os.path.isfile(fullpath) or os.path.basename(os.path.dirname(fullpath)) == TRASH_DIR:
             raise Exception(str(path) + ' not found or not a file')
+        trash = os.path.join(os.path.dirname(fullpath), TRASH_DIR)
+        os.makedirs(trash, exist_ok=True)
+        target = free_path(trash, os.path.basename(fullpath))
+        os.rename(fullpath, target)
+        return os.path.basename(target)
+
+    def list_trash(self, path):
+        """the photos in the trash of a folder"""
+        trash = os.path.join(self.get_fullpath(path), TRASH_DIR)
+        if not os.path.isdir(trash):
+            return []
+        return [{'name': f,
+                 'link': '/photo' + self.get_link(os.path.join(trash, f)),
+                 'datetime_fmt': extract_date(f, '%d/%m/%Y %H:%M:%S'),
+                 } for f in sorted(os.listdir(trash))
+                if not f.startswith('.') and os.path.isfile(os.path.join(trash, f))]
+
+    def restore_photo(self, path, name):
+        """move a photo back from the trash of a folder; returns its restored name"""
+        folder = self.get_fullpath(path)
+        trash = os.path.join(folder, TRASH_DIR)
+        source = os.path.join(trash, os.path.basename(name))
+        if os.path.basename(name) != name or name.startswith('.') or not os.path.isfile(source):
+            raise Exception(f'{name} not found in the trash')
+        target = free_path(folder, name)
+        os.rename(source, target)
+        if not os.listdir(trash):
+            os.rmdir(trash)
+        return os.path.basename(target)
 
     def get_directories(self, f=None):
         return self.directories if f is None else [d for d in self.directories if f in d]
@@ -69,7 +116,7 @@ class Scanner:
     def get_namings(self):
         results = []
         # video folders included: their files are renamed too
-        for root, dirs, files in os.walk(self.path):
+        for root, dirs, files in self.walk():
             files = [f for f in files if not f.startswith('.')]
             if root != self.path and len(files) > 0:
                 results.append({'directory': self.get_link(root),
@@ -102,17 +149,23 @@ class Scanner:
         if len(results[-1]) == 0:
             del results[-1]
 
-        results = sorted(results, key=len, reverse=True)
-
-        return [{
-            'id': i + 1,
-            'files': [{
-                'name': os.path.basename(f),
-                'link': '/photo' + self.get_link(f),
-                'datetime_fmt': extract_date(f, '%d/%m/%Y %H:%M:%S'),
-                'datetime': extract_date(f, '%d/%m/%Y %H:%M:%S.%f'),
-            } for f in sorted(set(files))],
-            'size': len(set(files))} for i, files in enumerate(results)]
+        # in the order the photos were taken
+        bursts = []
+        for i, burst in enumerate(results):
+            burst = sorted(set(burst), key=lambda f: (extract_date(f), f))
+            bursts.append({
+                'id': i + 1,
+                'files': [{
+                    'name': os.path.basename(f),
+                    'link': '/photo' + self.get_link(f),
+                    'datetime_fmt': extract_date(f, '%d/%m/%Y %H:%M:%S'),
+                    'datetime': extract_date(f, '%d/%m/%Y %H:%M:%S.%f'),
+                    'time_ms': extract_date(f, '%H:%M:%S.%f')[:-3],
+                } for f in burst],
+                'start': extract_date(burst[0]),
+                'end': extract_date(burst[-1]),
+                'size': len(burst)})
+        return bursts
 
     def list_photos(self, path):
         """full paths of the jpeg photos of a folder, whatever the case of their extension"""
@@ -134,8 +187,8 @@ class Scanner:
 
 
 def extract_date(s, dst_fmt=None):
-    # _YYYYMMDD_HHMMSS followed by up to 2 optional digits of fractions of a second
-    match = re.search(r'_(\d{8}_\d{6})(\d{0,2})', s)
+    # _YYYYMMDD_HHMMSS followed by up to 3 optional digits of fractions of a second
+    match = re.search(r'_(\d{8}_\d{6})(\d{0,3})', s)
     if not match:
         return None
     sdate = datetime.strptime(match.group(1), '%Y%m%d_%H%M%S')

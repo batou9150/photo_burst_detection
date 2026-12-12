@@ -33,12 +33,14 @@
         </button>
         <div class="collapse navbar-collapse" id="main-nav">
             <ul class="navbar-nav me-auto">
-                {% for href, label, prefix in [('/', 'Overview', '/'), ('/burst/', 'Bursts', '/burst'),
-                                                ('/naming', 'Naming', '/naming')] %}
-                {% set active = request.path == '/' if prefix == '/' else request.path.startswith(prefix) %}
+                {% set by_bursts = request.path == '/' and request.args.get('sort') == 'bursts' %}
+                {% for href, label, active in [
+                    ('/?seconds=' ~ seconds, 'Overview', request.path == '/' and not by_bursts),
+                    ('/?sort=bursts&seconds=' ~ seconds, 'Bursts', by_bursts or request.path.startswith('/burst')),
+                    ('/naming', 'Naming', request.path.startswith('/naming') or request.path.startswith('/rename'))] %}
                 <li class="nav-item">
                     <a class="nav-link {{ 'active fw-semibold' if active }}" {{ 'aria-current=page' if active }}
-                       href="{{ href }}{{ '?seconds=' ~ seconds if prefix != '/naming' }}">{{ label }}</a>
+                       href="{{ href }}">{{ label }}</a>
                 </li>
                 {% endfor %}
             </ul>

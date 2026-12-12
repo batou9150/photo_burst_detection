@@ -20,7 +20,7 @@ def test_login_page(client):
     assert 'name="csrf_token"' in page
 
 
-@pytest.mark.parametrize('url', ['/', '/burst/', '/burst/a', '/burst/a?seconds=5', '/folder/a', '/naming',
+@pytest.mark.parametrize('url', ['/', '/burst/a', '/burst/a?seconds=5', '/folder/a', '/naming',
                                  '/change-root'])
 def test_pages(logged_client, url):
     assert logged_client.get(url).status_code == 200
@@ -101,6 +101,9 @@ def test_overview_table(logged_client):
     assert 'href="/folder/a"' in page
     assert 'href="/rename/a"' in page
     assert 'data-label="Undated" data-value="1"' in page  # notes.txt in /b has no date
+    # the counts open the burst and rename pages of the folder
+    assert '<a href="/burst/b?seconds=2" title="See the bursts of b"' in page
+    assert '<a href="/rename/b" title="Rename the files of b"' in page
     assert 'window 2 s' in page
 
 
@@ -128,3 +131,13 @@ def test_top_bar(logged_client):
 
 def test_top_bar_hidden_when_anonymous(client):
     assert 'id="main-nav"' not in client.get('/login').get_data(as_text=True)
+
+
+def test_overview_bursts_in_blue_from_5(logged_client, library):
+    for second in range(0, 30, 3):
+        (library / 'root' / 'a' / f'IMG_20230105_1000{second:02d}.jpg').touch()
+        (library / 'root' / 'a' / f'IMG_20230105_1000{second:02d}5.jpg').touch()
+    scanner.refresh()
+    page = logged_client.get('/').get_data(as_text=True)
+    assert 'class="badge text-decoration-none text-bg-primary">11</a>' in page  # /a: 1 + 10 bursts
+    assert 'class="badge text-decoration-none text-bg-secondary">1</a>' in page  # /b: 1 burst

@@ -1,6 +1,6 @@
 import os
 
-from flask import render_template, send_from_directory, redirect, url_for, request, abort
+from flask import render_template, send_from_directory, redirect, url_for, request, abort, jsonify
 from flask_ldap3_login.forms import LDAPLoginForm
 from flask_login import current_user, login_user, logout_user
 
@@ -55,11 +55,24 @@ def burst(path):
     # Redirect users who are not logged in.
     if not current_user or current_user.is_anonymous:
         return redirect(url_for('login'))
+    seconds = request.args.get('seconds', '2')
+    if not seconds.isdigit():
+        abort(400)
+    if not path.strip('/'):
+        # no folder: pick one in the overview, folders with most bursts first
+        return redirect(url_for('index', sort='bursts', seconds=seconds))
     app.logger.info(f'get burst in {path}')
+    try:
+        bursts = scanner.get_bursts(path, seconds=int(seconds))
+        trash = scanner.list_trash(path)
+    except ValueError:
+        abort(404)
     return render_template('burst.html',
-                           current=path,
+                           current=path.strip('/'),
                            directories=scanner.get_directories(),
-                           bursts=scanner.get_bursts(path, seconds=int(request.args.get('seconds', '2'))),
+                           bursts=bursts,
+                           seconds=seconds,
+                           trash=trash,
                            )
 
 
@@ -192,3 +205,63 @@ def delete_photo(path):
         return '', 204
     except Exception as e:
         return str(e), 500
+
+
+def trash_folder(path):
+    """the folder of a trash route, 404 when it is not a folder of the root"""
+    try:
+        folder = scanner.get_fullpath(path)
+    except ValueError:
+        abort(404)
+    if not path.strip('/') or not os.path.isdir(folder):
+        abort(404)
+    return path.strip('/')
+
+
+@app.route('/trash/<path:path>')
+def trash(path):
+    if not current_user or current_user.is_anonymous:
+        return redirect(url_for('login'))
+    path = trash_folder(path)
+    return render_template('trash.html', current=path, trash=scanner.list_trash(path))
+
+
+@app.route('/trash/<path:path>', methods=['POST'])
+def trash_photos(path):
+    """move photos of a folder to its trash: JSON {"files": [names]}"""
+    if not current_user or current_user.is_anonymous:
+        return '', 401
+    path = trash_folder(path)
+    names = (request.get_json(silent=True) or {}).get('files') or []
+    trashed, failed = [], []
+    for name in names:
+        try:
+            if not isinstance(name, str) or os.path.basename(name) != name:
+                raise ValueError(f'{name} is not a file name')
+            trashed.append({'name': name, 'trashed': scanner.delete_photo(f'{path}/{name}')})
+        except Exception as e:
+            failed.append({'name': name, 'error': str(e)})
+    app.logger.info(f'trashed {len(trashed)} photos in {path}, {len(failed)} failed')
+    return jsonify(trashed=trashed, failed=failed), 200 if not failed else 207
+
+
+@app.route('/trash/<path:path>/restore', methods=['POST'])
+def restore_photos(path):
+    """move photos back from the trash: JSON {"files": [names]} or form files (all when none is given)"""
+    if not current_user or current_user.is_anonymous:
+        return '', 401
+    path = trash_folder(path)
+    if request.is_json:
+        names = (request.get_json(silent=True) or {}).get('files') or []
+    else:
+        names = request.form.getlist('file') or [f['name'] for f in scanner.list_trash(path)]
+    restored, failed = [], []
+    for name in names:
+        try:
+            restored.append({'name': name, 'restored': scanner.restore_photo(path, name)})
+        except Exception as e:
+            failed.append({'name': name, 'error': str(e)})
+    app.logger.info(f'restored {len(restored)} photos in {path}, {len(failed)} failed')
+    if request.is_json:
+        return jsonify(restored=restored, failed=failed), 200 if not failed else 207
+    return redirect(url_for('trash', path=path))

@@ -6,79 +6,158 @@
 {% endblock %}
 
 {% block content %}
-<div class="px-3">
-    <div class="row">
-        <div class="col">
-            <nav aria-label="breadcrumb">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="/?seconds={{ request.args.get('seconds', '2') }}">Home</a></li>
-                    <li class="breadcrumb-item dropdown active" aria-current="page">
-                        <button class="btn btn-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                                aria-expanded="false">
-                            {{ current }}
-                        </button>
-                        <ul class="dropdown-menu">
-                            {% for dir in directories %}
-                            <li class="position-relative">
-                                <a href="/burst{{ dir.link }}?seconds={{ request.args.get('seconds', '2') }}"
-                                   class="dropdown-item {{ 'active' if '/' + current == dir.link }}">
-                                    {{ dir.link }}
-                                    <span class="badge {{ 'text-bg-secondary' if dir.bursts < 5 else 'text-bg-primary' }}">
-                                        {{ dir.bursts }} / {{ dir.size }}
-                                    </span>
-                                </a>
-                            </li>
-                            {% endfor %}
-                        </ul>
-                    </li>
-                </ol>
-            </nav>
+{% set link = '/' + current %}
+{% set ns = namespace(next=None, seen=False) %}
+{% for dir in directories %}
+{% if ns.seen and ns.next is none and dir.bursts %}{% set ns.next = dir %}{% endif %}
+{% if dir.link == link %}{% set ns.seen = True %}{% endif %}
+{% endfor %}
+<div class="px-3" id="burst-page" data-trash-url="{{ url_for('trash_photos', path=current) }}"
+     data-restore-url="{{ url_for('restore_photos', path=current) }}">
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <div class="dropdown">
+            <button class="btn btn-outline-dark btn-sm dropdown-toggle text-truncate folder-picker" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false" title="Change folder">
+                <i class="bi bi-folder2-open"></i> {{ current }}
+            </button>
+            <ul class="dropdown-menu folder-menu">
+                {% for dir in directories %}
+                <li>
+                    <a href="/burst{{ dir.link }}?seconds={{ seconds }}"
+                       class="dropdown-item d-flex justify-content-between gap-3 {{ 'active' if dir.link == link }}">
+                        <span>{{ dir.link.lstrip('/') }}</span>
+                        <span class="badge {{ 'text-bg-primary' if dir.bursts >= 5 else 'text-bg-secondary' }}"
+                              title="{{ dir.bursts }} bursts">{{ dir.bursts }}</span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
         </div>
-        <div class="col-1 d-flex">
-            <input type="range" class="form-range" min="10" max="70" value="10" step="10" oninput="zoom(this.value)" onchange="zoom(this.value)">
-        </div>
-        <div class="col-3 d-flex justify-content-end">
-            <a href="/folder/{{ current }}" class="btn btn-outline-secondary btn-sm mb-3">See folder</a>
+        <a href="/folder/{{ current }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-images"></i> All photos
+        </a>
+        <a href="{{ url_for('trash', path=current) }}" class="btn btn-outline-secondary btn-sm" id="trash-link">
+            <i class="bi bi-trash3"></i> Trash <span class="badge text-bg-secondary" id="trash-count">{{ trash | length }}</span>
+        </a>
+        {% if ns.next %}
+        <a href="/burst{{ ns.next.link }}?seconds={{ seconds }}" class="btn btn-outline-primary btn-sm">
+            Next folder with bursts <i class="bi bi-arrow-right"></i>
+        </a>
+        {% endif %}
+        <div class="ms-auto d-flex align-items-center gap-2">
+            <label for="card-size" class="small text-muted mb-0"><i class="bi bi-zoom-in"></i> Size</label>
+            <input type="range" class="form-range card-size" id="card-size" min="8" max="40" step="1" value="16">
         </div>
     </div>
-    <div class="row">
-        <div class="col">
-            <div class="accordion" id="accordionExample">
-                {% for burst in bursts %}
-                <div class="accordion-item">
-                    <h2 class="accordion-header" id="burst-{{ burst.id }}-header">
-                        <button class="accordion-button {{ 'collapsed' if burst.id != 1 }}" type="button"
-                                data-bs-toggle="collapse"
-                                data-bs-target="#burst-{{ burst.id }}-body" aria-expanded="{{ burst.id == 1 }}"
-                                aria-controls="burst-{{ burst.id }}-body">
-                            Burst #{{ burst.id }} on {{ bursts | length }} with {{ burst.size }} duplicates
-                        </button>
-                    </h2>
-                    <div id="burst-{{ burst.id }}-body" class="accordion-collapse collapse {{ 'show' if burst.id == 1 }}"
-                         aria-labelledby="burst-{{ burst.id }}-header" data-bs-parent="#accordionExample">
-                        <div class="accordion-body d-flex flex-wrap justify-content-center px-0 py-1">
-                            {% for file in burst.files %}
-                            <div class="card m-1 card-photo">
-                                <img src="{{ file.link }}" loading="lazy" class="card-img-top"
-                                     data-bs-toggle="tooltip" data-bs-placement="top"
-                                     data-bs-title="{{ file.link }}">
-                                <div class="card-body text-center p-1">
-                                    <a class="btn btn-primary" data-link="{{ file.link }}" onclick="delete_photo(this, this.dataset.link)">
-                                        <i class="bi bi-trash3"></i>
-                                    </a>
-                                </div>
-                                <div class="card-footer text-center text-muted p-1">
-                                    {{ file.datetime_fmt }}
-                                </div>
-                            </div>
-                            {% endfor %}
-                        </div>
+
+    <p class="text-muted small mb-3">
+        <span id="burst-summary">{{ bursts | length }} burst{{ 's' if bursts | length != 1 }}</span>
+        of photos taken within {{ seconds }} s, in the order they were taken.
+        Mark the photo(s) to keep in a burst <i class="bi bi-check-lg"></i>, then delete the others.
+        Deleted photos go to the trash of the folder.
+    </p>
+
+    {% for burst in bursts %}
+    <section class="burst mb-4" id="burst-{{ burst.id }}" data-burst="{{ burst.id }}" aria-labelledby="burst-{{ burst.id }}-title">
+        <div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-1 mb-2">
+            <h2 class="h6 mb-0" id="burst-{{ burst.id }}-title">Burst {{ burst.id }} of {{ bursts | length }}</h2>
+            <span class="text-muted small">
+                <span class="burst-count">{{ burst.size }}</span> photos ·
+                {{ burst.start.strftime('%d/%m/%Y %H:%M:%S') }}{% if burst.end.replace(microsecond=0) != burst.start.replace(microsecond=0) %} → {{ burst.end.strftime('%H:%M:%S') }}{% endif %}
+            </span>
+            <span class="badge text-bg-success d-none burst-done"><i class="bi bi-check-lg"></i> Done</span>
+            <button type="button" class="btn btn-sm btn-danger ms-auto delete-others" disabled>
+                <i class="bi bi-trash3"></i> <span class="delete-others-label">Delete the others</span>
+            </button>
+        </div>
+        <div class="d-flex flex-wrap gap-2 photos">
+            {% for file in burst.files %}
+            <figure class="card photo-card m-0" data-name="{{ file.name }}" data-link="{{ file.link }}"
+                    data-time="{{ file.time_ms }}">
+                <button type="button" class="photo-open p-0 border-0 bg-transparent" title="Open {{ file.name }}">
+                    <img src="{{ file.link }}" alt="{{ file.name }}" loading="lazy" decoding="async" class="card-img-top">
+                </button>
+                <figcaption class="card-body p-1 d-flex align-items-center gap-1">
+                    <div class="me-auto text-truncate">
+                        <div class="small fw-semibold font-monospace">{{ file.time_ms }}</div>
+                        <div class="small text-muted text-truncate" title="{{ file.name }}">{{ file.name }}</div>
                     </div>
-                </div>
-                {% else %}
-                No burst detected
-                {% endfor %}
+                    <button type="button" class="btn btn-sm btn-outline-success keep" aria-pressed="false"
+                            title="Keep (K)" aria-label="Keep {{ file.name }}"><i class="bi bi-check-lg"></i></button>
+                    <button type="button" class="btn btn-sm btn-outline-danger trash" title="Move to trash"
+                            aria-label="Move {{ file.name }} to trash"><i class="bi bi-trash3"></i></button>
+                </figcaption>
+            </figure>
+            {% endfor %}
+        </div>
+    </section>
+    {% else %}
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-check2-circle fs-1"></i>
+        <p>No burst in this folder with a window of {{ seconds }} s.</p>
+        {% if ns.next %}
+        <a href="/burst{{ ns.next.link }}?seconds={{ seconds }}" class="btn btn-primary">
+            Next folder with bursts: {{ ns.next.link.lstrip('/') }}
+        </a>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+
+<!-- confirmation of "delete the others" -->
+<div class="modal fade" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="confirm-title">Move to trash?</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cancel"></button>
             </div>
+            <div class="modal-body">
+                <p class="mb-1">Keep <span id="confirm-keep"></span>, move these photos to the trash of the folder:</p>
+                <ul class="small font-monospace mb-0" id="confirm-list"></ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirm-ok"><i class="bi bi-trash3"></i> Move to trash</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- full-screen viewer -->
+<div class="modal fade" id="viewer" tabindex="-1" aria-labelledby="viewer-title" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen">
+        <div class="modal-content bg-dark text-light">
+            <div class="modal-header border-secondary py-2">
+                <h2 class="modal-title h6 me-auto text-truncate" id="viewer-title"></h2>
+                <span class="badge text-bg-success me-2 d-none" id="viewer-kept"><i class="bi bi-check-lg"></i> Keep</span>
+                <span class="small text-secondary me-3 d-none d-md-inline">← → browse · K keep · Delete trash · Esc close</span>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0 d-flex align-items-center justify-content-center position-relative">
+                <button type="button" class="btn btn-dark viewer-nav start-0" id="viewer-prev" aria-label="Previous photo">
+                    <i class="bi bi-chevron-left fs-2"></i>
+                </button>
+                <img id="viewer-img" alt="" class="viewer-img">
+                <button type="button" class="btn btn-dark viewer-nav end-0" id="viewer-next" aria-label="Next photo">
+                    <i class="bi bi-chevron-right fs-2"></i>
+                </button>
+            </div>
+            <div class="modal-footer border-secondary py-2 justify-content-center">
+                <button type="button" class="btn btn-outline-success" id="viewer-keep"><i class="bi bi-check-lg"></i> Keep (K)</button>
+                <button type="button" class="btn btn-outline-danger" id="viewer-trash"><i class="bi bi-trash3"></i> Move to trash (Delete)</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div class="toast align-items-center" id="toast" role="status" aria-live="polite" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toast-text"></div>
+            <button type="button" class="btn btn-link btn-sm me-1" id="toast-undo">Undo</button>
+            <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
         </div>
     </div>
 </div>
@@ -86,33 +165,180 @@
 
 {% block javascript %}
 <script>
-function delete_photo(element, link) {
-  const card = element.parentElement.parentElement;
-  element.classList.add("disabled");
-  element.classList.add("btn-secondary");
-  element.classList.remove("btn-primary");
-  card.classList.add("fade-out-half");
-  console.info('DELETE ' + link);
-  const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-  fetch(link, {method: 'DELETE', headers: {'X-CSRFToken': csrfToken}}).then(response => {
-    if (!response.ok) throw new Error(response.status + ' ' + response.statusText);
-  }).catch(error => {
-    console.error('DELETE ' + link + ' failed: ' + error);
-    element.classList.remove("disabled", "btn-secondary");
-    element.classList.add("btn-danger");
-    card.classList.remove("fade-out-half");
+const page = document.getElementById('burst-page');
+const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+
+// card size, remembered in this browser
+const cardSize = document.getElementById('card-size');
+cardSize.value = localStorage.getItem('cardSize') || cardSize.value;
+const applySize = () => page.style.setProperty('--card-width', cardSize.value + 'rem');
+cardSize.addEventListener('input', () => { applySize(); localStorage.setItem('cardSize', cardSize.value); });
+applySize();
+
+const cardsOf = section => [...section.querySelectorAll('.photo-card')];
+const isKept = card => card.classList.contains('kept');
+
+function setKept(card, kept) {
+  card.classList.toggle('kept', kept);
+  const button = card.querySelector('.keep');
+  button.setAttribute('aria-pressed', kept);
+  button.classList.toggle('btn-success', kept);
+  button.classList.toggle('btn-outline-success', !kept);
+  updateBurst(card.closest('.burst'));
+}
+
+function updateBurst(section) {
+  if (!section) return;
+  const cards = cardsOf(section);
+  const others = cards.filter(card => !isKept(card));
+  const kept = cards.length - others.length;
+  section.querySelector('.burst-count').textContent = cards.length;
+  const button = section.querySelector('.delete-others');
+  button.disabled = kept === 0 || others.length === 0;
+  section.querySelector('.delete-others-label').textContent =
+    kept && others.length ? 'Delete the ' + others.length + ' other' + (others.length > 1 ? 's' : '') : 'Delete the others';
+  const done = cards.length <= 1;
+  section.querySelector('.burst-done').classList.toggle('d-none', !done);
+  section.classList.toggle('burst-is-done', done);
+}
+
+// move photos to the trash, then offer to undo
+const toast = bootstrap.Toast.getOrCreateInstance(document.getElementById('toast'));
+let lastTrashed = [];
+
+async function trash(cards) {
+  if (!cards.length) return [];
+  const response = await fetch(page.dataset.trashUrl, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken},
+    body: JSON.stringify({files: cards.map(card => card.dataset.name)}),
   });
+  const result = await response.json().catch(() => ({trashed: [], failed: [{error: response.status}]}));
+  const trashed = new Set(result.trashed.map(t => t.name));
+  const sections = new Set();
+  cards.forEach(card => {
+    if (trashed.has(card.dataset.name)) {
+      sections.add(card.closest('.burst'));
+      card.remove();
+    } else {
+      card.classList.add('border-danger');
+    }
+  });
+  sections.forEach(updateBurst);
+  const count = document.getElementById('trash-count');
+  count.textContent = +count.textContent + result.trashed.length;
+  lastTrashed = result.trashed.map(t => t.trashed);
+  document.getElementById('toast-text').textContent = result.failed.length
+    ? result.failed.length + ' photo(s) could not be moved to the trash'
+    : result.trashed.length + ' photo' + (result.trashed.length > 1 ? 's' : '') + ' moved to the trash';
+  document.getElementById('toast-undo').classList.toggle('d-none', !lastTrashed.length);
+  toast.show();
+  return result.trashed.map(t => t.name);
 }
 
-function zoom(value) {
-    const cardPhotoList = document.querySelectorAll('.card-photo')
-    const c = [...cardPhotoList].map(card => card.style.width=value+'rem')
+document.getElementById('toast-undo').addEventListener('click', async () => {
+  await fetch(page.dataset.restoreUrl, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken},
+    body: JSON.stringify({files: lastTrashed}),
+  });
+  location.reload();
+});
+
+// "delete the others", after a confirmation
+const confirmModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('confirm-modal'));
+let pending = [];
+
+document.querySelectorAll('.delete-others').forEach(button => button.addEventListener('click', () => {
+  const cards = cardsOf(button.closest('.burst'));
+  pending = cards.filter(card => !isKept(card));
+  document.getElementById('confirm-keep').textContent = cards.filter(isKept).map(card => card.dataset.name).join(', ');
+  const list = document.getElementById('confirm-list');
+  list.replaceChildren(...pending.map(card => {
+    const item = document.createElement('li');
+    item.textContent = card.dataset.name;
+    return item;
+  }));
+  confirmModal.show();
+}));
+
+document.getElementById('confirm-ok').addEventListener('click', async () => {
+  confirmModal.hide();
+  await trash(pending);
+  pending = [];
+});
+
+// full-screen viewer
+const viewerElement = document.getElementById('viewer');
+const viewer = bootstrap.Modal.getOrCreateInstance(viewerElement);
+const viewerImg = document.getElementById('viewer-img');
+let current = null;
+
+function show(card) {
+  current = card;
+  const section = card.closest('.burst');
+  const cards = cardsOf(section);
+  const index = cards.indexOf(card);
+  viewerImg.src = card.dataset.link;
+  viewerImg.alt = card.dataset.name;
+  document.getElementById('viewer-title').textContent =
+    section.querySelector('h2').textContent + ' · ' + (index + 1) + ' / ' + cards.length + ' · ' +
+    card.dataset.time + ' · ' + card.dataset.name;
+  document.getElementById('viewer-kept').classList.toggle('d-none', !isKept(card));
+  const keep = document.getElementById('viewer-keep');
+  keep.classList.toggle('btn-success', isKept(card));
+  keep.classList.toggle('btn-outline-success', !isKept(card));
+  document.getElementById('viewer-prev').disabled = index === 0;
+  document.getElementById('viewer-next').disabled = index === cards.length - 1;
+  // preload the neighbours: the originals are big
+  [cards[index - 1], cards[index + 1]].forEach(next => { if (next) new Image().src = next.dataset.link; });
 }
 
-const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
-const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+function move(step) {
+  if (!current) return;
+  const cards = cardsOf(current.closest('.burst'));
+  const next = cards[cards.indexOf(current) + step];
+  if (next) show(next);
+}
 
+async function trashCurrent() {
+  if (!current) return;
+  const cards = cardsOf(current.closest('.burst'));
+  const index = cards.indexOf(current);
+  const next = cards[index + 1] || cards[index - 1];
+  const trashed = await trash([current]);
+  if (!trashed.length) return;
+  if (next) show(next); else viewer.hide();
+}
 
+function toggleKeepCurrent() {
+  if (!current) return;
+  setKept(current, !isKept(current));
+  show(current);
+}
+
+document.getElementById('viewer-prev').addEventListener('click', () => move(-1));
+document.getElementById('viewer-next').addEventListener('click', () => move(1));
+document.getElementById('viewer-keep').addEventListener('click', toggleKeepCurrent);
+document.getElementById('viewer-trash').addEventListener('click', trashCurrent);
+viewerElement.addEventListener('hidden.bs.modal', () => { current = null; viewerImg.removeAttribute('src'); });
+document.addEventListener('keydown', event => {
+  if (!current || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === 'ArrowLeft') move(-1);
+  else if (event.key === 'ArrowRight') move(1);
+  else if (event.key === 'k' || event.key === 'K') toggleKeepCurrent();
+  else if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); trashCurrent(); }
+});
+
+// cards
+page.addEventListener('click', event => {
+  const card = event.target.closest('.photo-card');
+  if (!card) return;
+  if (event.target.closest('.keep')) setKept(card, !isKept(card));
+  else if (event.target.closest('.trash')) trash([card]);
+  else if (event.target.closest('.photo-open')) { show(card); viewer.show(); }
+});
+
+document.querySelectorAll('.burst').forEach(updateBurst);
 </script>
 {% endblock %}
-

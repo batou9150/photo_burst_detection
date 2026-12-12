@@ -1,0 +1,52 @@
+{% extends "layout.html" %}
+
+{% block title %}Trash{% endblock %}
+
+{% block menu %}
+{% endblock %}
+
+{% block content %}
+<div class="px-3">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h1 class="h5 mb-0 me-2"><i class="bi bi-trash3"></i> Trash of {{ current }}</h1>
+        <a href="/burst/{{ current }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-collection"></i> Bursts</a>
+        <a href="/folder/{{ current }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-images"></i> All photos</a>
+        {% if trash %}
+        <form method="POST" action="{{ url_for('restore_photos', path=current) }}" class="ms-auto m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="bi bi-arrow-counterclockwise"></i> Restore all ({{ trash | length }})
+            </button>
+        </form>
+        {% endif %}
+    </div>
+    <p class="text-muted small mb-3">
+        Photos deleted from this folder. They stay here, in the hidden <code>.trash</code> folder, until you delete
+        that folder yourself.
+    </p>
+
+    {% if trash %}
+    <div class="d-flex flex-wrap gap-2">
+        {% for file in trash %}
+        <figure class="card m-0 trash-card">
+            <img src="{{ file.link }}" alt="{{ file.name }}" loading="lazy" decoding="async" class="card-img-top">
+            <figcaption class="card-body p-1 d-flex align-items-center gap-1">
+                <div class="me-auto text-truncate">
+                    <div class="small text-truncate" title="{{ file.name }}">{{ file.name }}</div>
+                    <div class="small text-muted">{{ file.datetime_fmt or '' }}</div>
+                </div>
+                <form method="POST" action="{{ url_for('restore_photos', path=current) }}" class="m-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="file" value="{{ file.name }}">
+                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Restore"
+                            aria-label="Restore {{ file.name }}"><i class="bi bi-arrow-counterclockwise"></i></button>
+                </form>
+            </figcaption>
+        </figure>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-center text-muted py-5"><i class="bi bi-trash3 fs-1 d-block"></i>The trash is empty.</p>
+    {% endif %}
+</div>
+{% endblock %}
