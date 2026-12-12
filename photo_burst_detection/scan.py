@@ -1,9 +1,11 @@
-import glob
 import os
 import re
 from datetime import datetime, timedelta
 
 from werkzeug.security import safe_join
+
+# photos shown in bursts and folders
+PHOTO_EXTENSIONS = {'.jpg', '.jpeg'}
 
 
 class Scanner:
@@ -41,6 +43,7 @@ class Scanner:
     def load_directories(self):
         self.directories = []
         for root, dirs, files in os.walk(self.path):
+            files = [f for f in files if not f.startswith('.')]
             if root != self.path and not root.lower().endswith('video') and len(files) > 0:
                 self.directories.append({'name': os.path.basename(root),
                                          'link': self.get_link(root),
@@ -64,11 +67,15 @@ class Scanner:
 
     def get_namings(self):
         results = []
+        # video folders included: their files are renamed too
         for root, dirs, files in os.walk(self.path):
-            if root != self.path and not root.lower().endswith('video') and len(files) > 0:
+            files = [f for f in files if not f.startswith('.')]
+            if root != self.path and len(files) > 0:
                 results.append({'directory': self.get_link(root),
-                                'prefix': {extract_prefix(f) for f in files if not f.startswith('.')},
-                                'extension': {os.path.splitext(f)[1] for f in files if not f.startswith('.')},
+                                'prefix': {extract_prefix(f) for f in files},
+                                'extension': {os.path.splitext(f)[1] for f in files},
+                                'undated': sum(1 for f in files if extract_date(f) is None),
+                                'size': len(files),
                                 })
         return sorted(results, key=lambda x: x['directory'])
 
@@ -76,10 +83,9 @@ class Scanner:
         prev_date = datetime(1970, 1, 1)
         prev_file = None
 
-        pathname = self.get_fullpath(path, '*.jpg')
-        self.logger.info(f'Scanner:get_bursts from {pathname}')
+        self.logger.info(f'Scanner:get_bursts from {path}')
         results = [[]]
-        files = sorted([[f, extract_date(f)] for f in glob.glob(pathname, recursive=True)], key=lambda x: str(x[1]))
+        files = sorted([[f, extract_date(f)] for f in self.list_photos(path)], key=lambda x: str(x[1]))
         for [file, date] in files:
             if date is None:
                 print('WARN ' + file)
@@ -107,10 +113,17 @@ class Scanner:
             } for f in sorted(set(files))],
             'size': len(set(files))} for i, files in enumerate(results)]
 
+    def list_photos(self, path):
+        """full paths of the jpeg photos of a folder, whatever the case of their extension"""
+        folder = self.get_fullpath(path)
+        if not os.path.isdir(folder):
+            return []
+        return sorted(os.path.join(folder, f) for f in os.listdir(folder)
+                      if not f.startswith('.') and os.path.splitext(f)[1].lower() in PHOTO_EXTENSIONS)
+
     def get_folder(self, path):
-        pathname = self.get_fullpath(path, '*.jpg')
-        self.logger.info(f'Scanner:get_folder from {pathname}')
-        files = sorted([[f, extract_date(f)] for f in glob.glob(pathname, recursive=True)], key=lambda x: str(x[1]))
+        self.logger.info(f'Scanner:get_folder from {path}')
+        files = sorted([[f, extract_date(f)] for f in self.list_photos(path)], key=lambda x: str(x[1]))
         return [{
             'name': os.path.basename(f),
             'link': '/photo' + self.get_link(f),

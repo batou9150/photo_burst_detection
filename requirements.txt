@@ -8,6 +8,7 @@ itsdangerous==2.2.0
 Jinja2==3.1.6
 ldap3==2.9.1
 MarkupSafe==3.0.4
+pillow==13.0.0
 pyasn1==0.6.5
 Werkzeug==3.1.9
 WTForms==3.3.2

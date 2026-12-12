@@ -1,0 +1,127 @@
+{% extends "layout.html" %}
+
+{% block title %}Rename{% endblock %}
+
+{% block menu %}
+{% endblock %}
+
+{% block content %}
+{% set to_rename = plan|selectattr('changed')|list %}
+<div class="container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/naming">Naming</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ current }}</li>
+        </ol>
+    </nav>
+
+    <form method="GET" class="row g-2 align-items-end mb-3">
+        <div class="col-auto">
+            <label for="photo_prefix" class="form-label">Photo prefix</label>
+            <input type="text" class="form-control form-control-sm" id="photo_prefix" name="photo_prefix"
+                   value="{{ photo_prefix }}" pattern="[A-Za-z0-9]+" required>
+        </div>
+        <div class="col-auto">
+            <label for="video_prefix" class="form-label">Video prefix</label>
+            <input type="text" class="form-control form-control-sm" id="video_prefix" name="video_prefix"
+                   value="{{ video_prefix }}" pattern="[A-Za-z0-9]+" required>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Preview</button>
+        </div>
+        <div class="col text-end text-muted small">
+            Dates in local time. Names that already have a date are kept unless you tick them.
+        </div>
+    </form>
+
+    {% if log %}
+    <form method="POST" action="{{ url_for('rename_undo', path=current) }}" class="alert alert-info d-flex align-items-center">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <span class="me-auto">Last batch: {{ log.renames|length }} files renamed on {{ log.date }}</span>
+        <button type="submit" class="btn btn-outline-primary btn-sm">Undo last batch</button>
+    </form>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('rename_apply', path=current) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="photo_prefix" value="{{ photo_prefix }}">
+        <input type="hidden" name="video_prefix" value="{{ video_prefix }}">
+        <table class="table table-sm align-middle">
+            <thead>
+            <tr>
+                <th scope="col">
+                    <input type="checkbox" class="form-check-input" id="select-all" title="select all"
+                           {{ 'disabled' if not to_rename }}>
+                </th>
+                <th scope="col">Name</th>
+                <th scope="col">New name</th>
+                <th scope="col">Date</th>
+                <th scope="col">Source</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for entry in plan %}
+            <tr class="{{ 'table-warning' if entry.source == 'modified' and entry.changed }}
+                       {{ 'table-danger' if entry.status == 'no date' }}
+                       {{ 'text-muted' if entry.status in ('keep', 'skip') }}">
+                <td>
+                    {% if entry.changed %}
+                    <input type="checkbox" class="form-check-input file-check" name="file" value="{{ entry.name }}"
+                           {{ 'checked' if entry.selected }}>
+                    {% endif %}
+                </td>
+                <td>{{ entry.name }}</td>
+                <td>{{ entry.new_name if entry.changed else '' }}</td>
+                <td>{{ entry.date_fmt or '' }}</td>
+                <td>
+                    {% if entry.status == 'skip' %}not a photo or video
+                    {% elif entry.status == 'no date' %}no date found
+                    {% elif entry.source == 'modified' %}file modified date (check it)
+                    {% elif entry.status == 'keep' and entry.changed %}valid name, can be renamed from {{ entry.source }}
+                    {% elif entry.status == 'keep' %}valid name
+                    {% else %}{{ entry.source }}{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <button type="submit" class="btn btn-primary" id="rename-submit" {{ 'disabled' if not to_rename }}>
+            Rename selected files
+        </button>
+    </form>
+</div>
+{% endblock %}
+
+{% block javascript %}
+<script>
+// prefixes are remembered in this browser: a page opened without them is reloaded with the saved ones
+const PREFIXES = ['photo_prefix', 'video_prefix'];
+const VALID_PREFIX = /^[A-Za-z0-9]+$/;
+const params = new URLSearchParams(location.search);
+const saved = PREFIXES.filter(key => !params.has(key) && VALID_PREFIX.test(localStorage.getItem(key) || '')
+                                     && localStorage.getItem(key) !== document.getElementById(key).value);
+if (saved.length) {
+  saved.forEach(key => params.set(key, localStorage.getItem(key)));
+  location.replace(location.pathname + '?' + params);
+}
+document.querySelector('form[method="GET"]').addEventListener('submit', () => {
+  PREFIXES.forEach(key => localStorage.setItem(key, document.getElementById(key).value.trim()));
+});
+
+const checks = [...document.querySelectorAll('.file-check')];
+const selectAll = document.getElementById('select-all');
+const submit = document.getElementById('rename-submit');
+
+function update() {
+  const selected = checks.filter(c => c.checked).length;
+  submit.disabled = selected === 0;
+  submit.textContent = 'Rename ' + selected + ' selected file' + (selected === 1 ? '' : 's');
+  selectAll.checked = checks.length > 0 && selected === checks.length;
+  selectAll.indeterminate = selected > 0 && selected < checks.length;
+}
+
+selectAll.addEventListener('change', () => { checks.forEach(c => c.checked = selectAll.checked); update(); });
+checks.forEach(c => c.addEventListener('change', update));
+update();
+</script>
+{% endblock %}

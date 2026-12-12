@@ -1,8 +1,10 @@
+import os
+
 from flask import render_template, send_from_directory, redirect, url_for, request, abort
 from flask_ldap3_login.forms import LDAPLoginForm
 from flask_login import current_user, login_user, logout_user
 
-from photo_burst_detection import app, scanner
+from photo_burst_detection import app, rename, scanner
 
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -74,6 +76,66 @@ def naming():
     return render_template('naming.html',
                            namings=scanner.get_namings(),
                            )
+
+
+def rename_folder(path):
+    """full path of a folder to rename, 404 when it is not a folder of the root"""
+    try:
+        folder = scanner.get_fullpath(path)
+    except ValueError:
+        abort(404)
+    if not path.strip('/') or not os.path.isdir(folder):
+        abort(404)
+    return folder
+
+
+def rename_prefixes(values):
+    # prefixes end up in file names: letters and digits only
+    prefixes = []
+    for key, default in (('photo_prefix', 'IMG'), ('video_prefix', 'VID')):
+        prefix = values.get(key, default).strip()
+        if not prefix.isalnum() or not prefix.isascii():
+            abort(400)
+        prefixes.append(prefix)
+    return prefixes
+
+
+@app.route('/rename/<path:path>')
+def rename_preview(path):
+    if not current_user or current_user.is_anonymous:
+        return redirect(url_for('login'))
+    folder = rename_folder(path)
+    photo_prefix, video_prefix = rename_prefixes(request.args)
+    return render_template('rename.html',
+                           current=path.strip('/'),
+                           plan=rename.plan_renames(folder, photo_prefix, video_prefix),
+                           photo_prefix=photo_prefix,
+                           video_prefix=video_prefix,
+                           log=rename.read_log(folder),
+                           )
+
+
+@app.route('/rename/<path:path>', methods=['POST'])
+def rename_apply(path):
+    if not current_user or current_user.is_anonymous:
+        return '', 401
+    folder = rename_folder(path)
+    photo_prefix, video_prefix = rename_prefixes(request.form)
+    done = rename.apply_renames(folder, request.form.getlist('file'), photo_prefix, video_prefix)
+    app.logger.info(f'renamed {len(done)} files in {path}')
+    scanner.refresh()
+    return redirect(url_for('rename_preview', path=path, photo_prefix=photo_prefix, video_prefix=video_prefix))
+
+
+@app.route('/rename/<path:path>/undo', methods=['POST'])
+def rename_undo(path):
+    if not current_user or current_user.is_anonymous:
+        return '', 401
+    folder = rename_folder(path)
+    undone, failed = rename.undo_renames(folder)
+    app.logger.info(f'undid {len(undone)} renames in {path}, {len(failed)} failed')
+    scanner.refresh()
+    return redirect(url_for('rename_preview', path=path))
 
 
 @app.route('/refresh', methods=['POST'])

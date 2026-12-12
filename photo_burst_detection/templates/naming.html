@@ -13,6 +13,8 @@
             <th scope="col">Directory</th>
             <th scope="col">Prefix</th>
             <th scope="col">Extension</th>
+            <th scope="col">Undated</th>
+            <th scope="col"></th>
         </tr>
         </thead>
         <tbody>
@@ -21,6 +23,9 @@
             <td>{{ naming.directory }}</td>
             <td class=" {{ 'table-danger' if naming.prefix|length > 1 }}">{{ naming.prefix }}</td>
             <td class=" {{ 'table-warning' if naming.extension|length > 1 }}">{{ naming.extension }}</td>
+            <td class=" {{ 'table-danger' if naming.undated }}">{{ naming.undated }} / {{ naming.size }}</td>
+            <td><a href="/rename{{ naming.directory }}"
+                   class="btn btn-sm {{ 'btn-primary' if naming.undated else 'btn-outline-secondary' }}">Rename</a></td>
         </tr>
         {% endfor %}
         </tbody>
