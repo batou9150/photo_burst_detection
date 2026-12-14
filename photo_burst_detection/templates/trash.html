@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 
-{% block title %}Trash{% endblock %}
+{% block title %}{{ _('Trash') }}{% endblock %}
 
 {% block menu %}
 {% endblock %}
@@ -8,21 +8,22 @@
 {% block content %}
 <div class="px-3">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-        <h1 class="h5 mb-0 me-2"><i class="bi bi-trash3"></i> Trash of {{ current }}</h1>
-        <a href="/burst/{{ current }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-collection"></i> Bursts</a>
-        <a href="/folder/{{ current }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-images"></i> All photos</a>
+        <h1 class="h5 mb-0 me-2"><i class="bi bi-trash3"></i> {{ _('Trash of %(name)s', name=current) }}</h1>
+        <a href="/burst/{{ current }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-collection"></i> {{ _('Bursts') }}</a>
+        <a href="/folder/{{ current }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-images"></i> {{ _('All photos') }}</a>
         {% if trash %}
         <form method="POST" action="{{ url_for('restore_photos', path=current) }}" class="ms-auto m-0">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-primary btn-sm">
-                <i class="bi bi-arrow-counterclockwise"></i> Restore all ({{ trash | length }})
+                <i class="bi bi-arrow-counterclockwise"></i> {{ _('Restore all (%(n)s)', n=trash | length) }}
             </button>
         </form>
         {% endif %}
     </div>
     <p class="text-muted small mb-3">
-        Photos deleted from this folder. They stay here, in the hidden <code>.trash</code> folder, until you delete
-        that folder yourself.
+        {{ _('Photos deleted from this folder. They stay here, in the hidden %(folder)s folder, '
+             'until you delete that folder yourself.', folder='{folder}')
+            | e | replace('{folder}', '<code>.trash</code>' | safe) }}
     </p>
 
     {% if trash %}
@@ -38,15 +39,15 @@
                 <form method="POST" action="{{ url_for('restore_photos', path=current) }}" class="m-0">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="file" value="{{ file.name }}">
-                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Restore"
-                            aria-label="Restore {{ file.name }}"><i class="bi bi-arrow-counterclockwise"></i></button>
+                    <button type="submit" class="btn btn-sm btn-outline-primary" title="{{ _('Restore') }}"
+                            aria-label="{{ _('Restore %(name)s', name=file.name) }}"><i class="bi bi-arrow-counterclockwise"></i></button>
                 </form>
             </figcaption>
         </figure>
         {% endfor %}
     </div>
     {% else %}
-    <p class="text-center text-muted py-5"><i class="bi bi-trash3 fs-1 d-block"></i>The trash is empty.</p>
+    <p class="text-center text-muted py-5"><i class="bi bi-trash3 fs-1 d-block"></i>{{ _('The trash is empty.') }}</p>
     {% endif %}
 </div>
 {% endblock %}

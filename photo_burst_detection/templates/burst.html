@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 
-{% block title %}Burst{% endblock %}
+{% block title %}{{ _('Burst') }}{% endblock %}
 
 {% block menu %}
 {% endblock %}
@@ -19,7 +19,7 @@
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         <div class="dropdown">
             <button class="btn btn-outline-dark btn-sm dropdown-toggle text-truncate folder-picker" type="button"
-                    data-bs-toggle="dropdown" aria-expanded="false" title="Change folder">
+                    data-bs-toggle="dropdown" aria-expanded="false" title="{{ _('Change folder') }}">
                 <i class="bi bi-folder2-open"></i> {{ current }}
             </button>
             <ul class="dropdown-menu folder-menu">
@@ -29,47 +29,47 @@
                        class="dropdown-item d-flex justify-content-between gap-3 {{ 'active' if dir.link == link }}">
                         <span>{{ dir.link.lstrip('/') }}</span>
                         <span class="badge {{ 'text-bg-primary' if dir.bursts >= 5 else 'text-bg-secondary' }}"
-                              title="{{ dir.bursts }} bursts">{{ dir.bursts }}</span>
+                              title="{{ ngettext('%(n)s burst', '%(n)s bursts', dir.bursts) }}">{{ dir.bursts }}</span>
                     </a>
                 </li>
                 {% endfor %}
             </ul>
         </div>
         <a href="/folder/{{ current }}" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-images"></i> All photos
+            <i class="bi bi-images"></i> {{ _('All photos') }}
         </a>
         <a href="{{ url_for('trash', path=current) }}" class="btn btn-outline-secondary btn-sm" id="trash-link">
-            <i class="bi bi-trash3"></i> Trash <span class="badge text-bg-secondary" id="trash-count">{{ trash | length }}</span>
+            <i class="bi bi-trash3"></i> {{ _('Trash') }} <span class="badge text-bg-secondary" id="trash-count">{{ trash | length }}</span>
         </a>
         {% if ns.next %}
         <a href="/burst{{ ns.next.link }}?seconds={{ seconds }}" class="btn btn-outline-primary btn-sm">
-            Next folder with bursts <i class="bi bi-arrow-right"></i>
+            {{ _('Next folder with bursts') }} <i class="bi bi-arrow-right"></i>
         </a>
         {% endif %}
         <div class="ms-auto d-flex align-items-center gap-2">
-            <label for="card-size" class="small text-muted mb-0"><i class="bi bi-zoom-in"></i> Size</label>
+            <label for="card-size" class="small text-muted mb-0"><i class="bi bi-zoom-in"></i> {{ _('Size') }}</label>
             <input type="range" class="form-range card-size" id="card-size" min="8" max="40" step="1" value="16">
         </div>
     </div>
 
     <p class="text-muted small mb-3">
-        <span id="burst-summary">{{ bursts | length }} burst{{ 's' if bursts | length != 1 }}</span>
-        of photos taken within {{ seconds }} s, in the order they were taken.
-        Mark the photo(s) to keep in a burst <i class="bi bi-check-lg"></i>, then delete the others.
-        Deleted photos go to the trash of the folder.
+        <span id="burst-summary">{{ ngettext('%(n)s burst', '%(n)s bursts', bursts | length) }}</span>
+        {{ _('of photos taken within %(seconds)s s, in the order they were taken.', seconds=seconds) }}
+        {{ _('Mark the photo(s) to keep in a burst') }} <i class="bi bi-check-lg"></i>{{ _(', then delete the others.') }}
+        {{ _('Deleted photos go to the trash of the folder.') }}
     </p>
 
     {% for burst in bursts %}
     <section class="burst viewer-scope mb-4" id="burst-{{ burst.id }}" data-burst="{{ burst.id }}" aria-labelledby="burst-{{ burst.id }}-title">
         <div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-1 mb-2">
-            <h2 class="h6 mb-0" id="burst-{{ burst.id }}-title">Burst {{ burst.id }} of {{ bursts | length }}</h2>
+            <h2 class="h6 mb-0" id="burst-{{ burst.id }}-title">{{ _('Burst %(id)s of %(total)s', id=burst.id, total=bursts | length) }}</h2>
             <span class="text-muted small">
-                <span class="group-count">{{ burst.size }}</span> photos ·
+                <span class="group-count">{{ burst.size }}</span> {{ ngettext('photo', 'photos', burst.size) }} ·
                 {{ burst.start.strftime('%d/%m/%Y %H:%M:%S') }}{% if burst.end.replace(microsecond=0) != burst.start.replace(microsecond=0) %} → {{ burst.end.strftime('%H:%M:%S') }}{% endif %}
             </span>
-            <span class="badge text-bg-success d-none burst-done"><i class="bi bi-check-lg"></i> Done</span>
+            <span class="badge text-bg-success d-none burst-done"><i class="bi bi-check-lg"></i> {{ _('Done') }}</span>
             <button type="button" class="btn btn-sm btn-danger ms-auto delete-others" disabled>
-                <i class="bi bi-trash3"></i> <span class="delete-others-label">Delete the others</span>
+                <i class="bi bi-trash3"></i> <span class="delete-others-label">{{ _('Delete the others') }}</span>
             </button>
         </div>
         <div class="d-flex flex-wrap gap-2 photos">
@@ -81,10 +81,10 @@
     {% else %}
     <div class="text-center text-muted py-5">
         <i class="bi bi-check2-circle fs-1"></i>
-        <p>No burst in this folder with a window of {{ seconds }} s.</p>
+        <p>{{ _('No burst in this folder with a window of %(seconds)s s.', seconds=seconds) }}</p>
         {% if ns.next %}
         <a href="/burst{{ ns.next.link }}?seconds={{ seconds }}" class="btn btn-primary">
-            Next folder with bursts: {{ ns.next.link.lstrip('/') }}
+            {{ _('Next folder with bursts: %(name)s', name=ns.next.link.lstrip('/')) }}
         </a>
         {% endif %}
     </div>

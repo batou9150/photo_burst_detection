@@ -22,4 +22,4 @@ scanner = Scanner(
 )
 
 if 1 == 1:
-    from photo_burst_detection import auth, views
+    from photo_burst_detection import auth, i18n, views

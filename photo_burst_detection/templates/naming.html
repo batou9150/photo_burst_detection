@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 
-{% block title %}Naming{% endblock %}
+{% block title %}{{ _('Naming') }}{% endblock %}
 
 {% block menu %}
 {% endblock %}
@@ -10,10 +10,10 @@
     <table class="table">
         <thead>
         <tr>
-            <th scope="col">Directory</th>
-            <th scope="col">Prefix</th>
-            <th scope="col">Extension</th>
-            <th scope="col">Undated</th>
+            <th scope="col">{{ _('Directory') }}</th>
+            <th scope="col">{{ _('Prefix') }}</th>
+            <th scope="col">{{ _('Extension') }}</th>
+            <th scope="col">{{ _('Undated') }}</th>
             <th scope="col"></th>
         </tr>
         </thead>
@@ -25,7 +25,7 @@
             <td class=" {{ 'table-warning' if naming.extension|length > 1 }}">{{ naming.extension }}</td>
             <td class=" {{ 'table-danger' if naming.undated }}">{{ naming.undated }} / {{ naming.size }}</td>
             <td><a href="/rename{{ naming.directory }}"
-                   class="btn btn-sm {{ 'btn-primary' if naming.undated else 'btn-outline-secondary' }}">Rename</a></td>
+                   class="btn btn-sm {{ 'btn-primary' if naming.undated else 'btn-outline-secondary' }}">{{ _('Rename') }}</a></td>
         </tr>
         {% endfor %}
         </tbody>

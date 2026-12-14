@@ -41,7 +41,7 @@ function updateGroup(section) {
   const button = section.querySelector('.delete-others');
   button.disabled = kept === 0 || others.length === 0;
   section.querySelector('.delete-others-label').textContent =
-    kept && others.length ? 'Delete the ' + others.length + ' other' + (others.length > 1 ? 's' : '') : 'Delete the others';
+    kept && others.length ? I18N.plural(I18N.deleteOther, others.length) : I18N.deleteOthers;
   const done = cards.length <= 1;
   section.querySelector('.burst-done').classList.toggle('d-none', !done);
   section.classList.toggle('burst-is-done', done);
@@ -74,8 +74,8 @@ async function trash(cards) {
   count.textContent = +count.textContent + result.trashed.length;
   lastTrashed = result.trashed.map(t => t.trashed);
   document.getElementById('toast-text').textContent = result.failed.length
-    ? result.failed.length + ' photo(s) could not be moved to the trash'
-    : result.trashed.length + ' photo' + (result.trashed.length > 1 ? 's' : '') + ' moved to the trash';
+    ? I18N.plural(I18N.trashFailed, result.failed.length)
+    : I18N.plural(I18N.trashed, result.trashed.length);
   document.getElementById('toast-undo').classList.toggle('d-none', !lastTrashed.length);
   toast.show();
   return result.trashed.map(t => t.name);
@@ -185,6 +185,6 @@ page.addEventListener('click', event => {
 
 if (!keepEnabled) {
   document.getElementById('viewer-keep').classList.add('d-none');
-  document.getElementById('viewer-help').textContent = '← → browse · Delete trash · Esc close';
+  document.getElementById('viewer-help').textContent = I18N.helpNoKeep;
 }
 document.querySelectorAll('.burst').forEach(updateGroup);

@@ -1,44 +1,46 @@
 {% extends "layout.html" %}
 
-{% block title %}Rename{% endblock %}
+{% block title %}{{ _('Rename') }}{% endblock %}
 
 {% block menu %}
 {% endblock %}
 
 {% block content %}
 {% set to_rename = plan|selectattr('changed')|list %}
+{% set sources = {'exif': _('EXIF'), 'video': _('video metadata'), 'name': _('file name')} %}
 <div class="container">
-    <nav aria-label="breadcrumb">
+    <nav aria-label="{{ _('Breadcrumb') }}">
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/naming">Naming</a></li>
+            <li class="breadcrumb-item"><a href="/naming">{{ _('Naming') }}</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ current }}</li>
         </ol>
     </nav>
 
     <form method="GET" class="row g-2 align-items-end mb-3">
         <div class="col-auto">
-            <label for="photo_prefix" class="form-label">Photo prefix</label>
+            <label for="photo_prefix" class="form-label">{{ _('Photo prefix') }}</label>
             <input type="text" class="form-control form-control-sm" id="photo_prefix" name="photo_prefix"
                    value="{{ photo_prefix }}" pattern="[A-Za-z0-9]+" required>
         </div>
         <div class="col-auto">
-            <label for="video_prefix" class="form-label">Video prefix</label>
+            <label for="video_prefix" class="form-label">{{ _('Video prefix') }}</label>
             <input type="text" class="form-control form-control-sm" id="video_prefix" name="video_prefix"
                    value="{{ video_prefix }}" pattern="[A-Za-z0-9]+" required>
         </div>
         <div class="col-auto">
-            <button type="submit" class="btn btn-outline-secondary btn-sm">Preview</button>
+            <button type="submit" class="btn btn-outline-secondary btn-sm">{{ _('Preview') }}</button>
         </div>
         <div class="col text-end text-muted small">
-            Dates in local time. Names that already have a date are kept unless you tick them.
+            {{ _('Dates in local time. Names that already have a date are kept unless you tick them.') }}
         </div>
     </form>
 
     {% if log %}
     <form method="POST" action="{{ url_for('rename_undo', path=current) }}" class="alert alert-info d-flex align-items-center">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <span class="me-auto">Last batch: {{ log.renames|length }} files renamed on {{ log.date }}</span>
-        <button type="submit" class="btn btn-outline-primary btn-sm">Undo last batch</button>
+        <span class="me-auto">{{ ngettext('Last batch: %(n)s file renamed on %(date)s', 'Last batch: %(n)s files renamed on %(date)s',
+                                            log.renames|length, date=log.date) }}</span>
+        <button type="submit" class="btn btn-outline-primary btn-sm">{{ _('Undo last batch') }}</button>
     </form>
     {% endif %}
 
@@ -50,13 +52,13 @@
             <thead>
             <tr>
                 <th scope="col">
-                    <input type="checkbox" class="form-check-input" id="select-all" title="select all"
+                    <input type="checkbox" class="form-check-input" id="select-all" title="{{ _('Select all') }}"
                            {{ 'disabled' if not to_rename }}>
                 </th>
-                <th scope="col">Name</th>
-                <th scope="col">New name</th>
-                <th scope="col">Date</th>
-                <th scope="col">Source</th>
+                <th scope="col">{{ _('Name') }}</th>
+                <th scope="col">{{ _('New name') }}</th>
+                <th scope="col">{{ _('Date') }}</th>
+                <th scope="col">{{ _('Source') }}</th>
             </tr>
             </thead>
             <tbody>
@@ -74,19 +76,19 @@
                 <td>{{ entry.new_name if entry.changed else '' }}</td>
                 <td>{{ entry.date_fmt or '' }}</td>
                 <td>
-                    {% if entry.status == 'skip' %}not a photo or video
-                    {% elif entry.status == 'no date' %}no date found
-                    {% elif entry.source == 'modified' %}file modified date (check it)
-                    {% elif entry.status == 'keep' and entry.changed %}valid name, can be renamed from {{ entry.source }}
-                    {% elif entry.status == 'keep' %}valid name
-                    {% else %}{{ entry.source }}{% endif %}
+                    {% if entry.status == 'skip' %}{{ _('not a photo or video') }}
+                    {% elif entry.status == 'no date' %}{{ _('no date found') }}
+                    {% elif entry.source == 'modified' %}{{ _('file modified date (check it)') }}
+                    {% elif entry.status == 'keep' and entry.changed %}{{ _('valid name, can be renamed from %(source)s', source=sources.get(entry.source, entry.source)) }}
+                    {% elif entry.status == 'keep' %}{{ _('valid name') }}
+                    {% else %}{{ sources.get(entry.source, entry.source) }}{% endif %}
                 </td>
             </tr>
             {% endfor %}
             </tbody>
         </table>
         <button type="submit" class="btn btn-primary" id="rename-submit" {{ 'disabled' if not to_rename }}>
-            Rename selected files
+            {{ _('Rename selected files') }}
         </button>
     </form>
 </div>
@@ -111,11 +113,13 @@ document.querySelector('form[method="GET"]').addEventListener('submit', () => {
 const checks = [...document.querySelectorAll('.file-check')];
 const selectAll = document.getElementById('select-all');
 const submit = document.getElementById('rename-submit');
+const renameForms = [{{ ngettext('Rename %(n)s selected file', 'Rename %(n)s selected files', 1, n='%(n)s') | tojson }},
+                     {{ ngettext('Rename %(n)s selected file', 'Rename %(n)s selected files', 2, n='%(n)s') | tojson }}];
 
 function update() {
   const selected = checks.filter(c => c.checked).length;
   submit.disabled = selected === 0;
-  submit.textContent = 'Rename ' + selected + ' selected file' + (selected === 1 ? '' : 's');
+  submit.textContent = I18N.plural(renameForms, selected);
   selectAll.checked = checks.length > 0 && selected === checks.length;
   selectAll.indeterminate = selected > 0 && selected < checks.length;
 }

@@ -1,5 +1,21 @@
 <!doctype html>
-<html lang="en" class="h-100">
+{# the language picker of the top bar #}
+{% macro language_menu() %}
+<div class="dropdown">
+    <button class="btn btn-sm btn-outline-secondary dropdown-toggle text-uppercase" type="button"
+            data-bs-toggle="dropdown" aria-expanded="false" title="{{ _('Language') }}"
+            aria-label="{{ _('Language') }}">
+        <i class="bi bi-translate"></i> {{ lang }}
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end">
+        {% for code, name in languages.items() %}
+        <li><a class="dropdown-item {{ 'active' if code == lang }}" href="{{ url_for('set_language', lang=code) }}"
+               lang="{{ code }}" {{ 'aria-current=true' if code == lang }}>{{ name }}</a></li>
+        {% endfor %}
+    </ul>
+</div>
+{% endmacro %}
+<html lang="{{ lang }}" class="h-100">
 
 <head>
     <meta charset="utf-8">
@@ -7,6 +23,11 @@
     <meta name="description" content="">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>photo burst detection {% block title %}{% endblock %}</title>
+    <script>
+    // texts of the scripts in the language of the page; plural(forms, n) picks the form of [singular, plural]
+    window.I18N = {{ js_texts() | tojson }};
+    I18N.plural = (forms, n) => forms[(I18N.lang === 'fr' ? n <= 1 : n === 1) ? 0 : 1].replace('%(n)s', n);
+    </script>
     <link rel="icon" href="{{ url_for('static',filename='favicon.svg') }}">
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.1/dist/jquery.min.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css" rel="stylesheet"
@@ -23,21 +44,21 @@
 <header class="mb-3 border-bottom">
     {% set seconds = request.args.get('seconds', '2') %}
     <nav class="navbar navbar-expand-md py-1 px-3">
-        <a href="/?seconds={{ seconds }}" class="navbar-brand link-dark" title="Overview">
+        <a href="/?seconds={{ seconds }}" class="navbar-brand link-dark" title="{{ _('Overview') }}">
             <i class="bi bi-image fs-3"></i>
         </a>
         {% if not current_user.is_anonymous %}
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-nav"
-                aria-controls="main-nav" aria-expanded="false" aria-label="Toggle navigation">
+                aria-controls="main-nav" aria-expanded="false" aria-label="{{ _('Toggle navigation') }}">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="main-nav">
             <ul class="navbar-nav me-auto">
                 {% set by_bursts = request.path == '/' and request.args.get('sort') == 'bursts' %}
                 {% for href, label, active in [
-                    ('/?seconds=' ~ seconds, 'Overview', request.path == '/' and not by_bursts),
-                    ('/?sort=bursts&seconds=' ~ seconds, 'Bursts', by_bursts or request.path.startswith('/burst')),
-                    ('/naming', 'Naming', request.path.startswith('/naming') or request.path.startswith('/rename'))] %}
+                    ('/?seconds=' ~ seconds, _('Overview'), request.path == '/' and not by_bursts),
+                    ('/?sort=bursts&seconds=' ~ seconds, _('Bursts'), by_bursts or request.path.startswith('/burst')),
+                    ('/naming', _('Naming'), request.path.startswith('/naming') or request.path.startswith('/rename'))] %}
                 <li class="nav-item">
                     <a class="nav-link {{ 'active fw-semibold' if active }}" {{ 'aria-current=page' if active }}
                        href="{{ href }}">{{ label }}</a>
@@ -46,35 +67,37 @@
             </ul>
             <div class="d-flex flex-wrap align-items-center gap-2 py-2 py-md-0">
                 {% if request.path == '/' or request.path.startswith('/burst') %}
-                <span class="small text-muted">Burst window</span>
-                <div class="btn-group btn-group-sm" role="group" aria-label="Burst window in seconds">
+                <span class="small text-muted">{{ _('Burst window') }}</span>
+                <div class="btn-group btn-group-sm" role="group" aria-label="{{ _('Burst window in seconds') }}">
                     {% for s in ['2', '5', '10', '30'] %}
                     <a href="?seconds={{ s }}"
-                       class="btn {{ 'btn-secondary' if s == seconds else 'btn-outline-secondary' }}">{{ s }} s</a>
+                       class="btn {{ 'btn-secondary' if s == seconds else 'btn-outline-secondary' }}">{{ _('%(n)s s', n=s) }}</a>
                     {% endfor %}
                 </div>
                 {% endif %}
                 <form method="POST" action="/refresh" class="m-0">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Scan the folders again">
-                        <i class="bi bi-arrow-clockwise"></i> Refresh
+                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="{{ _('Scan the folders again') }}">
+                        <i class="bi bi-arrow-clockwise"></i> {{ _('Refresh') }}
                     </button>
                 </form>
+                {{ language_menu() }}
                 <div class="dropdown">
                     <a href="#" class="d-block link-dark text-decoration-none dropdown-toggle" data-bs-toggle="dropdown"
-                       aria-expanded="false" aria-label="Account">
+                       aria-expanded="false" aria-label="{{ _('Account') }}">
                         <img src="{{ current_user.gravatar_url }}" width="32" height="32" class="rounded-circle" alt="">
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end text-small">
                         <li><span class="dropdown-item-text text-muted">{{ current_user.email }}</span></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item" href="/logout">Sign out</a></li>
+                        <li><a class="dropdown-item" href="/logout">{{ _('Sign out') }}</a></li>
                     </ul>
                 </div>
             </div>
         </div>
         {% else %}
-        <img src="https://www.gravatar.com/avatar/?d=mp" width="32" height="32" class="rounded-circle ms-auto" alt="">
+        <div class="ms-auto">{{ language_menu() }}</div>
+        <img src="https://www.gravatar.com/avatar/?d=mp" width="32" height="32" class="rounded-circle ms-2" alt="">
         {% endif %}
     </nav>
 </header>

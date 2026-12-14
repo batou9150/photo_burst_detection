@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 
-{% block title %}Overview{% endblock %}
+{% block title %}{{ _('Overview') }}{% endblock %}
 
 {% block menu %}
 {% endblock %}
@@ -14,20 +14,22 @@
         <i class="bi bi-folder2-open fs-5 text-muted"></i>
         <span class="fw-semibold text-break">{{ path }}</span>
         <a href="/change-root" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-folder-symlink"></i> Change
+            <i class="bi bi-folder-symlink"></i> {{ _('Change') }}
         </a>
     </div>
     <p class="text-muted small mb-3" id="summary">
-        {{ directories | length }} folders · {{ directories | sum(attribute='size') }} files ·
-        <span class="{{ 'text-primary fw-semibold' if total_bursts }}">{{ total_bursts }} bursts</span>
-        (window {{ seconds }} s) ·
-        <span class="{{ 'text-danger fw-semibold' if total_undated }}">{{ total_undated }} undated</span>
+        {% set total_files = directories | sum(attribute='size') %}
+        {{ ngettext('%(n)s folder', '%(n)s folders', directories | length) }} ·
+        {{ ngettext('%(n)s file', '%(n)s files', total_files) }} ·
+        <span class="{{ 'text-primary fw-semibold' if total_bursts }}">{{ ngettext('%(n)s burst', '%(n)s bursts', total_bursts) }}</span>
+        {{ _('(window %(seconds)s s)', seconds=seconds) }} ·
+        <span class="{{ 'text-danger fw-semibold' if total_undated }}">{{ _('%(n)s undated', n=total_undated) }}</span>
     </p>
 
     <div class="row g-2 align-items-center mb-2">
         <div class="col-sm-6 col-md-4">
-            <input type="search" class="form-control form-control-sm" id="filter" placeholder="Filter folders"
-                   aria-label="Filter folders" autocomplete="off">
+            <input type="search" class="form-control form-control-sm" id="filter" placeholder="{{ _('Filter folders') }}"
+                   aria-label="{{ _('Filter folders') }}" autocomplete="off">
         </div>
         <div class="col text-muted small" id="filter-count"></div>
     </div>
@@ -35,46 +37,48 @@
     <table class="table table-sm table-hover align-middle folders" id="folders">
         <thead>
         <tr>
-            <th scope="col" data-sort="text" aria-sort="ascending">Folder</th>
-            <th scope="col" data-sort="number" class="text-end">Files</th>
-            <th scope="col" data-sort="number" class="text-end" title="Groups of photos taken within {{ seconds }} s">
-                Bursts
+            <th scope="col" data-sort="text" aria-sort="ascending">{{ _('Folder') }}</th>
+            <th scope="col" data-sort="number" data-key="files" class="text-end">{{ _('Files') }}</th>
+            <th scope="col" data-sort="number" data-key="bursts" class="text-end"
+                title="{{ _('Groups of photos taken within %(seconds)s s', seconds=seconds) }}">
+                {{ _('Bursts') }}
             </th>
-            <th scope="col" data-sort="number" class="text-end" title="Files without a date in their name">Undated</th>
-            <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+            <th scope="col" data-sort="number" data-key="undated" class="text-end"
+                title="{{ _('Files without a date in their name') }}">{{ _('Undated') }}</th>
+            <th scope="col" class="text-end"><span class="visually-hidden">{{ _('Actions') }}</span></th>
         </tr>
         </thead>
         <tbody>
         {% for dir in directories %}
         {% set name = dir.link.lstrip('/') %}
         <tr data-name="{{ name | lower }}">
-            <td data-label="Folder" data-value="{{ name | lower }}">
+            <td data-label="{{ _('Folder') }}" data-value="{{ name | lower }}">
                 <a href="/burst{{ dir.link }}?seconds={{ seconds }}" class="link-dark text-decoration-none">{{ name }}</a>
             </td>
-            <td data-label="Files" data-value="{{ dir.size }}" class="text-end">{{ dir.size }}</td>
-            <td data-label="Bursts" data-value="{{ dir.bursts }}" class="text-end">
-                <a href="/burst{{ dir.link }}?seconds={{ seconds }}" title="See the bursts of {{ name }}"
+            <td data-label="{{ _('Files') }}" data-value="{{ dir.size }}" class="text-end">{{ dir.size }}</td>
+            <td data-label="{{ _('Bursts') }}" data-value="{{ dir.bursts }}" class="text-end">
+                <a href="/burst{{ dir.link }}?seconds={{ seconds }}" title="{{ _('See the bursts of %(name)s', name=name) }}"
                    class="badge text-decoration-none {{ 'text-bg-primary' if dir.bursts >= 5 else 'text-bg-secondary' }}">{{ dir.bursts }}</a>
             </td>
-            <td data-label="Undated" data-value="{{ dir.undated }}" class="text-end">
-                <a href="/rename{{ dir.link }}" title="Rename the files of {{ name }}"
+            <td data-label="{{ _('Undated') }}" data-value="{{ dir.undated }}" class="text-end">
+                <a href="/rename{{ dir.link }}" title="{{ _('Rename the files of %(name)s', name=name) }}"
                    class="badge text-decoration-none {{ 'text-bg-danger' if dir.undated else 'text-bg-light text-muted' }}">{{ dir.undated }}</a>
             </td>
             <td class="text-end text-nowrap actions">
                 <div class="btn-group btn-group-sm" role="group" aria-label="{{ name }}">
                     <a href="/burst{{ dir.link }}?seconds={{ seconds }}" class="btn btn-outline-primary"
-                       title="Bursts"><i class="bi bi-collection"></i><span class="d-none d-lg-inline"> Bursts</span></a>
+                       title="{{ _('Bursts') }}"><i class="bi bi-collection"></i><span class="d-none d-lg-inline"> {{ _('Bursts') }}</span></a>
                     <a href="/folder{{ dir.link }}" class="btn btn-outline-secondary"
-                       title="Photos"><i class="bi bi-images"></i><span class="d-none d-lg-inline"> Photos</span></a>
+                       title="{{ _('Photos') }}"><i class="bi bi-images"></i><span class="d-none d-lg-inline"> {{ _('Photos') }}</span></a>
                     <a href="/rename{{ dir.link }}" class="btn {{ 'btn-outline-danger' if dir.undated else 'btn-outline-secondary' }}"
-                       title="Rename"><i class="bi bi-input-cursor-text"></i><span class="d-none d-lg-inline"> Rename</span></a>
+                       title="{{ _('Rename') }}"><i class="bi bi-input-cursor-text"></i><span class="d-none d-lg-inline"> {{ _('Rename') }}</span></a>
                 </div>
             </td>
         </tr>
         {% endfor %}
         </tbody>
     </table>
-    <p class="text-muted text-center d-none" id="no-match">No folder matches.</p>
+    <p class="text-muted text-center d-none" id="no-match">{{ _('No folder matches.') }}</p>
 </div>
 {% endblock %}
 
@@ -95,7 +99,8 @@ filter.addEventListener('input', () => {
     row.classList.toggle('d-none', !match);
     shown += match;
   });
-  filterCount.textContent = query ? shown + ' / ' + rows.length + ' folders' : '';
+  filterCount.textContent = query ? {{ _('%(shown)s / %(total)s folders', shown='{shown}', total='{total}') | tojson }}
+    .replace('{shown}', shown).replace('{total}', rows.length) : '';
   noMatch.classList.toggle('d-none', shown > 0);
 });
 
@@ -117,7 +122,7 @@ table.querySelectorAll('th[data-sort]').forEach((th, column) => {
   };
   th.addEventListener('click', sort);
   // ?sort=bursts (the Bursts link of the top bar): folders with most bursts first
-  if (new URLSearchParams(location.search).get('sort') === th.innerText.trim().toLowerCase()) sort();
+  if (th.dataset.key && new URLSearchParams(location.search).get('sort') === th.dataset.key) sort();
   th.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); sort(); } });
 });
 </script>

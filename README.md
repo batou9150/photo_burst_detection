@@ -51,6 +51,13 @@ Never use it on a server reachable by others: anyone could view and delete photo
 PHOTO_BURST_DETECTION_AUTH=dev PHOTO_BURST_DETECTION_PATH=<start path> python photo_burst_detection_runner.py
 ```
 
+## languages
+
+The interface is in English and French. It follows the language of the browser; the language menu of the
+top bar overrides it (remembered in a cookie). Texts and their translations are in
+`photo_burst_detection/i18n.py`: to add a language, add it to `LANGUAGES`, `CATALOGS` and `WEEKDAYS`.
+`tests/test_i18n.py` fails when a text of the templates has no translation.
+
 ## tests
 
 ```shell

@@ -5,6 +5,7 @@ from flask_ldap3_login.forms import LDAPLoginForm
 from flask_login import current_user, login_user, logout_user
 
 from photo_burst_detection import app, rename, scanner
+from photo_burst_detection.i18n import gettext
 
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -18,7 +19,7 @@ def login():
         app.logger.info(f'login success for {form.user}')
         login_user(form.user)
         return redirect('/')
-    form.submit.label.text = 'Sign in'
+    form.submit.label.text = gettext('Sign in')
     return render_template('login.html', form=form)
 
 
