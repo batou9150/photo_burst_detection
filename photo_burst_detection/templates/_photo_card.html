@@ -1,8 +1,9 @@
-{# a photo of the burst and folder pages: click to open the viewer; keep is only offered in bursts #}
+{# a photo of the burst, folder and favorites pages: click to open the viewer; keep is only offered in bursts #}
 {% macro photo_card(file, keep=True) %}
-<figure class="card photo-card m-0" data-name="{{ file.name }}" data-link="{{ file.link }}"
+<figure class="card photo-card m-0 {{ 'favorite' if file.favorite }}" data-name="{{ file.name }}" data-link="{{ file.link }}"
         data-time="{{ file.time_ms or '' }}">
-    <button type="button" class="photo-open p-0 border-0 bg-transparent" title="{{ _('Open %(name)s', name=file.name) }}">
+    <button type="button" class="photo-open p-0 border-0 bg-transparent position-relative" title="{{ _('Open %(name)s', name=file.name) }}">
+        <span class="favorite-badge" aria-hidden="true"><i class="bi bi-star-fill"></i></span>
         <img src="{{ file.link }}" alt="{{ file.name }}" loading="lazy" decoding="async" class="card-img-top">
     </button>
     <figcaption class="card-body p-1 d-flex align-items-center gap-1">
@@ -10,6 +11,9 @@
             <div class="small fw-semibold font-monospace">{{ file.time_ms or _('no date') }}</div>
             <div class="small text-muted text-truncate" title="{{ file.name }}">{{ file.name }}</div>
         </div>
+        <button type="button" class="btn btn-sm {{ 'btn-warning' if file.favorite else 'btn-outline-warning' }} favorite-toggle"
+                aria-pressed="{{ 'true' if file.favorite else 'false' }}"
+                title="{{ _('Favorite (F)') }}" aria-label="{{ _('Favorite %(name)s', name=file.name) }}"><i class="bi {{ 'bi-star-fill' if file.favorite else 'bi-star' }}"></i></button>
         {% if keep %}
         <button type="button" class="btn btn-sm btn-outline-success keep" aria-pressed="false"
                 title="{{ _('Keep (K)') }}" aria-label="{{ _('Keep %(name)s', name=file.name) }}"><i class="bi bi-check-lg"></i></button>

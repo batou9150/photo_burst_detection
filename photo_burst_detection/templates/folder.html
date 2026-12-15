@@ -11,7 +11,8 @@
 {% set dir = directories | selectattr('link', 'equalto', link) | first %}
 <div class="px-3 photo-page viewer-scope" id="folder-page" data-keep="false"
      data-trash-url="{{ url_for('trash_photos', path=current) }}"
-     data-restore-url="{{ url_for('restore_photos', path=current) }}">
+     data-restore-url="{{ url_for('restore_photos', path=current) }}"
+     data-favorite-url="{{ url_for('favorite_photos', path=current) }}">
 
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         <div class="dropdown">
@@ -38,6 +39,11 @@
         <a href="{{ url_for('rename_preview', path=current) }}" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-input-cursor-text"></i> {{ _('Rename') }}
         </a>
+        <button type="button" class="btn btn-outline-warning btn-sm" id="favorites-only" aria-pressed="false"
+                title="{{ _('Show only the favorites') }}">
+            <i class="bi bi-star-fill"></i> {{ _('Favorites') }}
+            <span class="badge text-bg-warning" id="favorite-count">{{ days | map(attribute='files') | sum(start=[]) | selectattr('favorite') | list | length }}</span>
+        </button>
         <a href="{{ url_for('trash', path=current) }}" class="btn btn-outline-secondary btn-sm" id="trash-link">
             <i class="bi bi-trash3"></i> {{ _('Trash') }} <span class="badge text-bg-secondary" id="trash-count">{{ trash | length }}</span>
         </a>
@@ -49,7 +55,8 @@
 
     <p class="text-muted small mb-3">
         <span id="photo-count">{{ photos }}</span> {{ ngettext('photo', 'photos', photos) }}{{ _(', in the order they were taken.') }}
-        {{ _('Click a photo to see it full screen.') }} {{ _('Deleted photos go to the trash of the folder.') }}
+        {{ _('Click a photo to see it full screen.') }} {{ _('Star the best ones to add them to the favorites.') }}
+        {{ _('Deleted photos go to the trash of the folder.') }}
     </p>
 
     {% for day in days %}

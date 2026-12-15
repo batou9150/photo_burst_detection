@@ -12,6 +12,7 @@ from datetime import datetime
 
 from PIL import Image
 
+from photo_burst_detection import favorites
 from photo_burst_detection.scan import extract_date
 
 PHOTO_EXTENSIONS = {'.jpg', '.jpeg', '.jfif', '.png', '.heic'}
@@ -276,6 +277,8 @@ def apply_renames(folder, names, photo_prefix='IMG', video_prefix='VID'):
         if done:
             with open(os.path.join(folder, LOG_NAME), 'w', encoding='utf-8') as f:
                 json.dump({'date': datetime.now().isoformat(timespec='seconds'), 'renames': done}, f, indent=1)
+            # starred photos stay starred under their new name
+            favorites.rename(folder, [(r['from'], r['to']) for r in done])
     return done
 
 
@@ -302,6 +305,7 @@ def undo_renames(folder):
             undone.append(rename)
         except OSError as e:
             failed.append({**rename, 'error': str(e)})
+    favorites.rename(folder, [(os.path.basename(r['to']), os.path.basename(r['from'])) for r in undone])
     if failed:
         with open(os.path.join(folder, LOG_NAME), 'w', encoding='utf-8') as f:
             json.dump({**log, 'renames': [{'from': r['from'], 'to': r['to']} for r in reversed(failed)]}, f, indent=1)
