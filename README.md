@@ -51,6 +51,16 @@ Never use it on a server reachable by others: anyone could view and delete photo
 PHOTO_BURST_DETECTION_AUTH=dev PHOTO_BURST_DETECTION_PATH=<start path> python photo_burst_detection_runner.py
 ```
 
+## favorites
+
+Star the best photos (☆ on a photo, or the F key in the full-screen viewer) to build a selection, e.g. for prints,
+a calendar or a photo book. The selection is shared by every user. The Favorites page lists it across all folders
+and downloads the photos one file each (the browser may ask to allow several downloads).
+
+Each folder keeps its stars in a hidden `.favorites.json` file: the photos are never modified. A star follows its
+photo when the app renames it, comes back when the photo is restored from the trash, and "Delete the others" on the
+burst page never trashes a favorite.
+
 ## languages
 
 The interface is in English and French. It follows the language of the browser; the language menu of the

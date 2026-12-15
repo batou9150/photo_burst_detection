@@ -43,6 +43,8 @@ def index():
         # the bursts counted by the scan use the default window of 2 seconds
         directories = [{**d, 'bursts': len(scanner.get_bursts(d['link'], seconds=int(seconds)))}
                        for d in directories]
+    # counted now, not by the scan: stars change at every click
+    directories = [{**d, 'favorites': len(scanner.get_favorites(d['link']))} for d in directories]
     return render_template('index.html',
                            directories=directories,
                            path=scanner.path,
@@ -273,3 +275,39 @@ def restore_photos(path):
     if request.is_json:
         return jsonify(restored=restored, failed=failed), 200 if not failed else 207
     return redirect(url_for('trash', path=path))
+
+
+@app.route('/favorites')
+def favorites_page():
+    if not current_user or current_user.is_anonymous:
+        return redirect(url_for('login'))
+    groups = scanner.list_favorites()
+    return render_template('favorites.html',
+                           groups=groups,
+                           photos=sum(len(g['files']) for g in groups),
+                           )
+
+
+@app.route('/favorite/<path:path>', methods=['POST'])
+def favorite_photos(path):
+    """star or unstar photos of a folder: JSON {"files": [names], "favorite": true/false}"""
+    if not current_user or current_user.is_anonymous:
+        return '', 401
+    path = trash_folder(path)
+    data = request.get_json(silent=True) or {}
+    names = data.get('files') or []
+    favorite = data.get('favorite', True)
+    if not isinstance(names, list) or not isinstance(favorite, bool):
+        abort(400)
+    done, failed = scanner.set_favorites(path, names, favorite, getattr(current_user, 'email', None))
+    app.logger.info(f'{"starred" if favorite else "unstarred"} {len(done)} photos in {path}, {len(failed)} failed')
+    return jsonify(done=done, failed=failed), 200 if not failed else 207
+
+
+@app.route('/favorites/clear', methods=['POST'])
+def clear_favorites():
+    if not current_user or current_user.is_anonymous:
+        return '', 401
+    scanner.clear_favorites()
+    app.logger.info('cleared the favorites')
+    return redirect(url_for('favorites_page'))

@@ -91,7 +91,8 @@
 
   .folders td[data-label="Files"]::before,
   .folders td[data-label="Bursts"]::before,
-  .folders td[data-label="Undated"]::before {
+  .folders td[data-label="Undated"]::before,
+  .folders td[data-label="Favorites"]::before {
     content: attr(data-label) " ";
     color: var(--bs-secondary-color, #6c757d);
     font-size: 0.875em;
@@ -192,4 +193,34 @@
   aspect-ratio: 1;
   object-fit: contain;
   background: var(--bs-tertiary-bg, #f8f9fa);
+}
+
+/* favorites */
+.favorite-badge {
+  display: none;
+  position: absolute;
+  top: 0.35rem;
+  left: 0.35rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.375rem;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--bs-warning, #ffc107);
+  line-height: 1;
+}
+
+.photo-card.favorite .favorite-badge {
+  display: block;
+}
+
+.photo-card.favorite {
+  border-color: var(--bs-warning, #ffc107);
+}
+
+.only-favorites .photo-card:not(.favorite) {
+  display: none;
+}
+
+/* favorites page: an unstarred photo stays, dimmed, until the page is reloaded */
+#favorites-page .photo-card:not(.favorite) img {
+  opacity: 0.4;
 }

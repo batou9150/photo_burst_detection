@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 
 from werkzeug.security import safe_join
 
+from photo_burst_detection import favorites
+
 # photos shown in bursts and folders
 PHOTO_EXTENSIONS = {'.jpg', '.jpeg'}
 
@@ -133,6 +135,7 @@ class Scanner:
 
         self.logger.info(f'Scanner:get_bursts from {path}')
         results = [[]]
+        starred = self.get_favorites(path)
         files = sorted([[f, extract_date(f)] for f in self.list_photos(path)], key=lambda x: str(x[1]))
         for [file, date] in files:
             if date is None:
@@ -161,6 +164,7 @@ class Scanner:
                     'datetime_fmt': extract_date(f, '%d/%m/%Y %H:%M:%S'),
                     'datetime': extract_date(f, '%d/%m/%Y %H:%M:%S.%f'),
                     'time_ms': extract_date(f, '%H:%M:%S.%f')[:-3],
+                    'favorite': os.path.basename(f) in starred,
                 } for f in burst],
                 'start': extract_date(burst[0]),
                 'end': extract_date(burst[-1]),
@@ -177,8 +181,11 @@ class Scanner:
 
     def get_folder(self, path):
         self.logger.info(f'Scanner:get_folder from {path}')
-        # in the order the photos were taken, photos without a date last
-        files = sorted([[f, extract_date(f)] for f in self.list_photos(path)],
+        return self.photo_infos(self.list_photos(path), self.get_favorites(path))
+
+    def photo_infos(self, fullpaths, starred=()):
+        """the photos of fullpaths, in the order they were taken, photos without a date last"""
+        files = sorted([[f, extract_date(f)] for f in fullpaths],
                        key=lambda x: (x[1] is None, x[1] or datetime.min, x[0]))
         return [{
             'name': os.path.basename(f),
@@ -187,7 +194,44 @@ class Scanner:
             'datetime_fmt': extract_date(f, '%d/%m/%Y %H:%M:%S'),
             'datetime': extract_date(f, '%d/%m/%Y %H:%M:%S.%f'),
             'time_ms': date.strftime('%H:%M:%S.%f')[:-3] if date else None,
+            'favorite': os.path.basename(f) in starred,
         } for [f, date] in files]
+
+    def get_favorites(self, path):
+        """names of the photos starred in a folder that are still there (not renamed outside the app, nor trashed)"""
+        folder = self.get_fullpath(path)
+        return {name for name in favorites.read(folder)
+                if is_photo_name(name) and os.path.isfile(os.path.join(folder, name))}
+
+    def set_favorites(self, path, names, favorite, user=None):
+        """star or unstar photos of a folder; returns (names done, [{name, error}])"""
+        folder = self.get_fullpath(path)
+        done, failed = [], []
+        for name in names:
+            if not isinstance(name, str) or os.path.basename(name) != name or not is_photo_name(name):
+                failed.append({'name': name, 'error': f'{name} is not a photo name'})
+            elif favorite and not os.path.isfile(os.path.join(folder, name)):
+                failed.append({'name': name, 'error': f'{name} not found'})
+            else:
+                done.append(name)
+        if done:
+            favorites.set_favorite(folder, done, favorite, user)
+        return done, failed
+
+    def list_favorites(self):
+        """the starred photos of every folder: [{'link': '/a', 'files': [...]}], folders in order"""
+        groups = []
+        for d in self.directories:
+            starred = self.get_favorites(d['link'])
+            if starred:
+                folder = self.get_fullpath(d['link'])
+                groups.append({'link': d['link'],
+                               'files': self.photo_infos([os.path.join(folder, n) for n in starred], starred)})
+        return groups
+
+    def clear_favorites(self):
+        for d in self.directories:
+            favorites.clear(self.get_fullpath(d['link']))
 
     def get_folder_days(self, path):
         """the photos of a folder grouped by the day they were taken: [{'day': date or None, 'files': [...]}]"""
@@ -198,6 +242,10 @@ class Scanner:
                 days.append({'day': day, 'files': []})
             days[-1]['files'].append(file)
         return days
+
+
+def is_photo_name(name):
+    return not name.startswith('.') and os.path.splitext(name)[1].lower() in PHOTO_EXTENSIONS
 
 
 def extract_date(s, dst_fmt=None):

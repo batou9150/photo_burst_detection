@@ -58,7 +58,8 @@
                 {% for href, label, active in [
                     ('/?seconds=' ~ seconds, _('Overview'), request.path == '/' and not by_bursts),
                     ('/?sort=bursts&seconds=' ~ seconds, _('Bursts'), by_bursts or request.path.startswith('/burst')),
-                    ('/naming', _('Naming'), request.path.startswith('/naming') or request.path.startswith('/rename'))] %}
+                    ('/naming', _('Naming'), request.path.startswith('/naming') or request.path.startswith('/rename')),
+                    ('/favorites', _('Favorites'), request.path.startswith('/favorites'))] %}
                 <li class="nav-item">
                     <a class="nav-link {{ 'active fw-semibold' if active }}" {{ 'aria-current=page' if active }}
                        href="{{ href }}">{{ label }}</a>

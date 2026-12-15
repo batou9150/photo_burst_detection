@@ -14,7 +14,8 @@
 {% if dir.link == link %}{% set ns.seen = True %}{% endif %}
 {% endfor %}
 <div class="px-3 photo-page" id="burst-page" data-keep="true" data-trash-url="{{ url_for('trash_photos', path=current) }}"
-     data-restore-url="{{ url_for('restore_photos', path=current) }}">
+     data-restore-url="{{ url_for('restore_photos', path=current) }}"
+     data-favorite-url="{{ url_for('favorite_photos', path=current) }}">
 
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         <div class="dropdown">
@@ -56,6 +57,7 @@
         <span id="burst-summary">{{ ngettext('%(n)s burst', '%(n)s bursts', bursts | length) }}</span>
         {{ _('of photos taken within %(seconds)s s, in the order they were taken.', seconds=seconds) }}
         {{ _('Mark the photo(s) to keep in a burst') }} <i class="bi bi-check-lg"></i>{{ _(', then delete the others.') }}
+        <i class="bi bi-star-fill text-warning"></i> {{ _('Favorites are always kept.') }}
         {{ _('Deleted photos go to the trash of the folder.') }}
     </p>
 

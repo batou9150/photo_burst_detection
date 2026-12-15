@@ -45,6 +45,8 @@
             </th>
             <th scope="col" data-sort="number" data-key="undated" class="text-end"
                 title="{{ _('Files without a date in their name') }}">{{ _('Undated') }}</th>
+            <th scope="col" data-sort="number" data-key="favorites" class="text-end"
+                title="{{ _('Starred photos') }}"><i class="bi bi-star-fill text-warning"></i><span class="visually-hidden"> {{ _('Favorites') }}</span></th>
             <th scope="col" class="text-end"><span class="visually-hidden">{{ _('Actions') }}</span></th>
         </tr>
         </thead>
@@ -63,6 +65,10 @@
             <td data-label="{{ _('Undated') }}" data-value="{{ dir.undated }}" class="text-end">
                 <a href="/rename{{ dir.link }}" title="{{ _('Rename the files of %(name)s', name=name) }}"
                    class="badge text-decoration-none {{ 'text-bg-danger' if dir.undated else 'text-bg-light text-muted' }}">{{ dir.undated }}</a>
+            </td>
+            <td data-label="{{ _('Favorites') }}" data-value="{{ dir.favorites }}" class="text-end">
+                <a href="/folder{{ dir.link }}" title="{{ _('See the photos of %(name)s', name=name) }}"
+                   class="badge text-decoration-none {{ 'text-bg-warning' if dir.favorites else 'text-bg-light text-muted' }}">{{ dir.favorites }}</a>
             </td>
             <td class="text-end text-nowrap actions">
                 <div class="btn-group btn-group-sm" role="group" aria-label="{{ name }}">

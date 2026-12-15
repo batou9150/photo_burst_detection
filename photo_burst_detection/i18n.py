@@ -31,6 +31,7 @@ CATALOGS = {
         'Sign out': 'Se déconnecter',
         'Language': 'Langue',
         '%(n)s s': '%(n)s s',
+        'Favorites': 'Favoris',
         # login
         'Login': 'Connexion',
         'Please sign in': 'Veuillez vous connecter',
@@ -57,6 +58,8 @@ CATALOGS = {
         'Photos': 'Photos',
         'Rename': 'Renommer',
         'No folder matches.': 'Aucun dossier ne correspond.',
+        'Starred photos': 'Photos mises en favori',
+        'See the photos of %(name)s': 'Voir les photos de %(name)s',
         # burst and folder pages
         'Burst': 'Rafale',
         'Change folder': 'Changer de dossier',
@@ -81,6 +84,9 @@ CATALOGS = {
         'No date in the name': 'Pas de date dans le nom',
         'Rename them': 'Les renommer',
         'No photo in this folder.': 'Aucune photo dans ce dossier.',
+        'Show only the favorites': 'N\'afficher que les favoris',
+        'Star the best ones to add them to the favorites.': 'Mettez les meilleures en favori pour les ajouter à la sélection.',
+        'Favorites are always kept.': 'Les favoris sont toujours gardés.',
         # photo cards and modals
         'Open %(name)s': 'Ouvrir %(name)s',
         'no date': 'sans date',
@@ -92,9 +98,33 @@ CATALOGS = {
         'Cancel': 'Annuler',
         'Keep': 'Garder',
         ', move these photos to the trash of the folder:': ', mettre ces photos dans la corbeille du dossier :',
-        '← → browse · K keep · Delete trash · Esc close':
-            '← → parcourir · K garder · Suppr corbeille · Échap fermer',
-        '← → browse · Delete trash · Esc close': '← → parcourir · Suppr corbeille · Échap fermer',
+        '← → browse · F favorite · K keep · Delete trash · Esc close':
+            '← → parcourir · F favori · K garder · Suppr corbeille · Échap fermer',
+        '← → browse · F favorite · Delete trash · Esc close': '← → parcourir · F favori · Suppr corbeille · Échap fermer',
+        'Favorite': 'Favori',
+        'Favorite (F)': 'Favori (F)',
+        'Favorite %(name)s': 'Mettre %(name)s en favori',
+        ('%(n)s favorite could not be saved', '%(n)s favorites could not be saved'):
+            ('%(n)s favori n\'a pas pu être enregistré', '%(n)s favoris n\'ont pas pu être enregistrés'),
+        ('Downloading %(n)s photo…', 'Downloading %(n)s photos…'):
+            ('Téléchargement de %(n)s photo…', 'Téléchargement de %(n)s photos…'),
+        # favorites
+        'Download all': 'Tout télécharger',
+        'Download': 'Télécharger',
+        'Download the favorites of %(name)s': 'Télécharger les favoris de %(name)s',
+        'Clear the selection': 'Vider la sélection',
+        'Clear the selection?': 'Vider la sélection ?',
+        'The photos starred in every folder, shared by everyone, to make prints, a calendar or a photo book.':
+            'Les photos mises en favori dans tous les dossiers, partagées par tous, pour faire des tirages, '
+            'un calendrier ou un livre photo.',
+        'Downloads are one file per photo: your browser may ask you to allow several downloads.':
+            'Un fichier est téléchargé par photo : votre navigateur peut vous demander d\'autoriser '
+            'plusieurs téléchargements.',
+        'No favorite yet. Star photos in a folder or a burst with': 'Aucun favori pour l\'instant. Mettez des photos '
+            'en favori dans un dossier ou une rafale avec',
+        'or the F key.': 'ou la touche F.',
+        'Every photo is unstarred, for everyone. The photos themselves are not deleted.':
+            'Toutes les photos sont retirées des favoris, pour tout le monde. Les photos elles-mêmes ne sont pas supprimées.',
         'Close': 'Fermer',
         'Previous photo': 'Photo précédente',
         'Next photo': 'Photo suivante',
@@ -160,7 +190,9 @@ JS_TEXTS = {
     'deleteOther': ('Delete the other', 'Delete the %(n)s others'),
     'trashed': ('%(n)s photo moved to the trash', '%(n)s photos moved to the trash'),
     'trashFailed': ('%(n)s photo could not be moved to the trash', '%(n)s photos could not be moved to the trash'),
-    'helpNoKeep': '← → browse · Delete trash · Esc close',
+    'helpNoKeep': '← → browse · F favorite · Delete trash · Esc close',
+    'favoriteFailed': ('%(n)s favorite could not be saved', '%(n)s favorites could not be saved'),
+    'downloading': ('Downloading %(n)s photo…', 'Downloading %(n)s photos…'),
 }
 
 

@@ -24,8 +24,9 @@
         <div class="modal-content bg-dark text-light">
             <div class="modal-header border-secondary py-2">
                 <h2 class="modal-title h6 me-auto text-truncate" id="viewer-title"></h2>
+                <span class="badge text-bg-warning me-2 d-none" id="viewer-favorite-badge"><i class="bi bi-star-fill"></i> {{ _('Favorite') }}</span>
                 <span class="badge text-bg-success me-2 d-none" id="viewer-kept"><i class="bi bi-check-lg"></i> {{ _('Keep') }}</span>
-                <span class="small text-secondary me-3 d-none d-md-inline" id="viewer-help">{{ _('← → browse · K keep · Delete trash · Esc close') }}</span>
+                <span class="small text-secondary me-3 d-none d-md-inline" id="viewer-help">{{ _('← → browse · F favorite · K keep · Delete trash · Esc close') }}</span>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
             </div>
             <div class="modal-body p-0 d-flex align-items-center justify-content-center position-relative">
@@ -38,6 +39,7 @@
                 </button>
             </div>
             <div class="modal-footer border-secondary py-2 justify-content-center">
+                <button type="button" class="btn btn-outline-warning" id="viewer-favorite"><i class="bi bi-star"></i> {{ _('Favorite (F)') }}</button>
                 <button type="button" class="btn btn-outline-success" id="viewer-keep"><i class="bi bi-check-lg"></i> {{ _('Keep (K)') }}</button>
                 <button type="button" class="btn btn-outline-danger" id="viewer-trash"><i class="bi bi-trash3"></i> {{ _('Move to trash (Delete)') }}</button>
             </div>

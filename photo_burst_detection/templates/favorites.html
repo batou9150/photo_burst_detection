@@ -1,0 +1,88 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ _('Favorites') }}{% endblock %}
+
+{% block menu %}
+{% endblock %}
+
+{% block content %}
+{% from '_photo_card.html' import photo_card %}
+<div class="px-3 photo-page download-scope" id="favorites-page" data-keep="false">
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h1 class="h5 mb-0 me-2"><i class="bi bi-star-fill text-warning"></i> {{ _('Favorites') }}</h1>
+        {% if groups %}
+        <button type="button" class="btn btn-primary btn-sm download">
+            <i class="bi bi-download"></i> {{ _('Download all') }} <span class="badge text-bg-light" id="favorite-count">{{ photos }}</span>
+        </button>
+        <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#clear-modal">
+            <i class="bi bi-x-circle"></i> {{ _('Clear the selection') }}
+        </button>
+        {% endif %}
+        <div class="ms-auto d-flex align-items-center gap-2">
+            <label for="card-size" class="small text-muted mb-0"><i class="bi bi-zoom-in"></i> {{ _('Size') }}</label>
+            <input type="range" class="form-range card-size" id="card-size" min="8" max="40" step="1" value="16">
+        </div>
+    </div>
+
+    <p class="text-muted small mb-3">
+        {{ _('The photos starred in every folder, shared by everyone, to make prints, a calendar or a photo book.') }}
+        {{ _('Downloads are one file per photo: your browser may ask you to allow several downloads.') }}
+    </p>
+
+    {% for group in groups %}
+    {% set name = group.link.lstrip('/') %}
+    <section class="viewer-scope download-scope mb-4" aria-labelledby="folder-{{ loop.index }}-title"
+             data-trash-url="{{ url_for('trash_photos', path=name) }}"
+             data-restore-url="{{ url_for('restore_photos', path=name) }}"
+             data-favorite-url="{{ url_for('favorite_photos', path=name) }}">
+        <div class="d-flex flex-wrap align-items-center gap-2 border-bottom pb-1 mb-2">
+            <h2 class="h6 mb-0" id="folder-{{ loop.index }}-title">
+                <a href="/folder{{ group.link }}" class="link-dark text-decoration-none"><i class="bi bi-folder2-open"></i> {{ name }}</a>
+            </h2>
+            <span class="text-muted small"><span class="group-count">{{ group.files | length }}</span> {{ ngettext('photo', 'photos', group.files | length) }}</span>
+            <button type="button" class="btn btn-sm btn-outline-primary ms-auto download"
+                    title="{{ _('Download the favorites of %(name)s', name=name) }}">
+                <i class="bi bi-download"></i> {{ _('Download') }}
+            </button>
+        </div>
+        <div class="d-flex flex-wrap gap-2 photos">
+            {% for file in group.files %}
+            {{ photo_card(file, keep=False) }}
+            {% endfor %}
+        </div>
+    </section>
+    {% else %}
+    <p class="text-center text-muted py-5">
+        <i class="bi bi-star fs-1 d-block"></i>
+        {{ _('No favorite yet. Star photos in a folder or a burst with') }} <i class="bi bi-star"></i> {{ _('or the F key.') }}
+    </p>
+    {% endfor %}
+</div>
+
+<!-- confirmation of "clear the selection" -->
+<div class="modal fade" id="clear-modal" tabindex="-1" aria-labelledby="clear-title" aria-hidden="true">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ url_for('clear_favorites') }}" class="modal-content">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="clear-title">{{ _('Clear the selection?') }}</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Cancel') }}"></button>
+            </div>
+            <div class="modal-body">
+                {{ _('Every photo is unstarred, for everyone. The photos themselves are not deleted.') }}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                <button type="submit" class="btn btn-danger"><i class="bi bi-x-circle"></i> {{ _('Clear the selection') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% include '_photo_modals.html' %}
+{% endblock %}
+
+{% block javascript %}
+<script src="{{ url_for('static', filename='photos.js') }}"></script>
+{% endblock %}
